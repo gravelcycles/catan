@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catan • Replay and position analysis</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main>
+<header>
+<div class="between"><div class="brand"><svg aria-hidden="true" viewBox="0 0 34 36" width="31" height="33"><path fill="#18564c" d="M17 0 33 9v18l-16 9L1 27V9Z"/><g fill="#fffdf7"><circle cx="10" cy="21" r="2.2"/><circle cx="17" cy="17" r="2.2"/><circle cx="24" cy="13" r="2.2"/></g></svg>CATAN &nbsp; / &nbsp; POSITION ANALYSIS</div>
+<span id="status" role="status">Preparing the forecast…</span></div>
+<div class="between hero"><div><h1>Who gets to five first?</h1>
+<p id="dek">Compare four build plans on the same dice rolls. Each point comes from a settlement or a city upgrade.</p></div>
+<button class="primary" data-go="review">Import game</button></div>
+</header>
+<nav aria-label="Sections">
+<button data-go="review"><span class="wide">Import &amp; replay</span><span class="narrow">Import</span></button>
+<button data-go="forecast" aria-current="page">Forecast</button>
+<button data-go="mix"><span class="wide">Production*</span><span class="narrow">Pips*</span></button>
+<button data-go="edit"><span class="wide">Board &amp; plans</span><span class="narrow">Setup</span></button>
+<button data-go="audit"><span class="wide">Dice audit</span><span class="narrow">Audit</span></button>
+<button data-go="math"><span class="wide">Method</span><span class="narrow">Math</span></button>
+</nav>
+<div id="settings" class="row">
+<label>Player trades<select id="trade"><option value="0">Off</option><option value="0.1">10% of turns</option><option value="0.25">25% of turns</option><option value="0.5">50% of turns</option><option value="1">Every turn</option></select></label>
+<label>Trials<select id="trials"><option value="1000">1,000</option><option value="5000" selected>5,000</option><option value="10000">10,000</option><option value="30000">30,000</option></select></label>
+<label>Next to roll<select id="first"></select></label>
+<div class="row toggles"><label><input id="discards" type="checkbox" checked> Discard on 7</label>
+<label><input id="usePorts" type="checkbox" checked> Ports</label>
+<label><input id="protect" type="checkbox" checked> Trade early</label></div>
+</div>
+<p class="insight" id="upstream" hidden></p><p class="warning" id="warning" role="alert" hidden></p>
+<!--REVIEW-->
+<section id="forecast" class="view">
+<div class="topgrid">
+<div class="panel">
+<div class="between"><h2 id="chartHead">Chance of reaching five</h2><select id="measure" aria-label="Chart metric"><option value="reached">Five points</option><option value="cards">Gross cards</option><option value="pips">Production</option><option value="vp">Points</option><option value="settle">Next site</option><option value="city">Next city</option><option value="port">Port access</option><option value="dev">Dev purchase</option><option value="finish">Plan complete</option></select></div>
+<div class="legend" id="legend"></div>
+<div id="graph" class="graph"></div>
+<div class="slider"><label for="roll">Roll <output id="rollNumber">60</output></label><input id="roll" type="range" min="0" max="100" step="1" value="60" aria-label="Table roll for snapshot"></div>
+</div>
+<div class="panel snapshot">
+<div class="between"><h2 id="snapTitle">After 60 rolls</h2><span class="tag">TABLE ROLLS</span></div>
+<div id="snap"></div>
+<p class="quiet" id="description"></p><p class="insight" id="takeaway"></p>
+</div>
+</div>
+<div class="panel">
+<div class="between"><h2>When the builds land</h2><span class="quiet">Median table roll · 10th to 90th percentiles shown at five</span></div>
+<div id="timeTable"></div>
+<p class="quiet">Pips at five count the first five building points in the plan. A turn can add several points. A dash means the plan never includes that milestone. &gt;100 means fewer than the required share got there in the simulation. The race ends at five. Each seat continues its plan and earns income on its final buildings.</p>
+</div>
+<div class="panel" id="compareBox">
+<div class="between"><h2>Change one decision</h2><span class="tag">PAIRED DICE</span></div>
+<p>Keep the map, seat order and random draws fixed. Try the port before both cities with <b>A12</b>, or after both with <b>12A</b>.</p>
+<form class="row" id="compareForm">
+<label>Seat<select id="who"></select></label>
+<label>Alternative plan<input id="alt" value="A12" maxlength="24" spellcheck="false"></label>
+<label class="inline"><input id="noPort" type="checkbox"> Remove this seat’s ports</label>
+<button class="primary">Compare</button>
+</form>
+<div id="compResult" aria-live="polite"></div>
+</div>
+<div class="panel"><div class="between"><h2>Which order works best?</h2><button id="sweepBtn">Test build orders</button></div>
+<p>Try every valid order of the selected seat’s applied plan, holding the other seats fixed. The same dice are used for each order. Compare the chance of being first to five with gross cards earned through <span id="sweepAt">roll 60</span>.</p>
+<div id="orders" aria-live="polite"></div></div>
+<p class="footnote">Four seats, fair dice and fixed routes. A trade opportunity requires a mutually useful swap. Buildings stay fixed after the last planned purchase. Robber moves, stealing and card effects are excluded. Results measure production and timing, not win probability.</p>
+</section>
+<section class="view" id="mix" hidden>
+<div class="panel">
+<div class="between"><h2>What can the income buy?</h2><span class="tag">PER 36 ROLLS</span></div>
+<p>Production* counts cards that can go into a specific recipe after giving the bank or port its share. Change the recipe to see when the rankings flip.</p>
+<div class="row"><label>Position<select id="phase"><option value="initial">Current position</option><option value="at">Forecast at roll 60</option><option value="final">Plan completed</option></select></label>
+<label>Recipe<select id="goal"><option value="road">Road</option><option value="site">Settlement</option><option value="expand" selected>Road + settlement</option><option value="city">City</option><option value="dev">Development card</option><option value="custom">Custom bundle</option></select></label></div>
+<div id="custom" class="row" hidden></div>
+<div id="recipe" class="quiet"></div>
+<div id="quality"></div>
+<p class="quiet">The colored length is usable production for this recipe. The rest is the conversion cost. Port gain holds the buildings fixed and compares access to the 4:1 bank alone. These rates ignore timing, hand limits, the current hand and other players.</p>
+</div>
+<div class="topgrid">
+<div class="panel"><h2>Where the cards come from</h2><div id="mixTable"></div><p class="quiet">Each resource shows expected cards per 36 rolls. Hit is the chance a roll pays at least one card. Shared numbers pay together.</p></div>
+<div class="panel"><h2>How many purchases per 36 rolls?</h2><div id="recipeTable"></div><p class="quiet">Each column spends the full income separately. A dev purchase measures access to the deck. It gives no guaranteed knight or point.</p></div>
+</div>
+<div class="panel">
+<div class="between"><h2>Time to the first purchase</h2><button id="probeBtn" class="primary">Test each recipe</button></div>
+<p>Use each starting hand and its actual dice exposure. Run four independent spending plans from the current position. This benchmark uses the bank and any enabled ports, without player swaps, piece limits or competition for space.</p>
+<div id="probes" aria-live="polite"></div>
+</div>
+</section>
+<section class="view" id="edit" hidden>
+<div class="topgrid">
+<div class="panel">
+<div class="between"><h2>Intersection index</h2><span class="tag">54 NODES · 72 EDGES</span></div>
+<div id="board"></div>
+<div id="key"></div><p id="nodeDetails" class="insight">Select an intersection to inspect its production.</p>
+</div>
+<div class="panel">
+<h2>Enter the map</h2>
+<p>Read the tile centers from top to bottom, then left to right. Each entry is a roll followed by a resource letter. Use a dash for the desert.</p>
+<label>Tiles in rows of 3, 4, 5, 4 and 3<textarea id="tiles" rows="5" spellcheck="false"></textarea></label>
+<label><span id="portCaption">Ports in clockwise order, starting at nodes 2 and 6</span><input id="ports" spellcheck="false"></label>
+<p class="quiet">Use 3 for a generic port, a resource letter for 2:1, or a dash for none. Add @S to any site to set a sheep port manually, or @- to remove one.</p>
+<button id="preview">Preview map</button>
+<p id="previewMsg" role="alert"></p>
+</div>
+</div>
+<div class="panel">
+<div class="between"><h2>Seats &amp; build orders</h2><span class="quiet">In turn order</span></div>
+<p>Enter occupied intersection numbers separated by spaces. Prefix a city with * and list the second placement second. For a quick comparison you can skip the map and write a site as <b>6S,10S,5O</b> or <b>8S,5W,3W@3</b>.</p>
+<p><b>A</b> and <b>B</b> expand to the specified sites, paying for the remaining roads first. A digit upgrades that site in order of ownership. <b>1A2</b> upgrades the first site, settles A, then upgrades the second. <b>D</b> buys a development card and <b>R</b> buys a road. Leave a plan empty to hold production fixed.</p>
+<div id="seats"></div>
+<p class="quiet">For a midgame snapshot use the actual hand, e.g. LBSWO, or a dash for empty. “auto” grants one card per productive tile at the second settlement. Use a hand assumption for unknown opponents. The model accepts your remaining road counts and assumes the sites stay available.</p>
+<div class="row"><label>Random seed<input type="number" id="seed" min="0" max="4294967295" step="1"></label>
+<button id="apply" class="primary">Apply &amp; forecast</button><button id="reset">Load worked example</button></div>
+<p id="editMsg" role="alert"></p>
+</div>
+<div class="panel"><div class="between"><h2>Reuse this position</h2><button id="export">Export current inputs</button></div><p>Export the last applied setup as editable JSON. Copy the text to keep it after closing this report or paste a previous export to restore it.</p><label>Position data<textarea id="json" rows="4" spellcheck="false"></textarea></label><button id="import">Load JSON &amp; forecast</button><p role="alert" id="importMsg"></p></div>
+</section>
+<section class="view" id="audit" hidden>
+<div class="topgrid">
+<div class="panel"><h2>Did the dice underpay you?</h2>
+<p>Paste a sequence of roll totals. A single line uses the initial buildings for every roll. To include real construction, put the number of completed plan steps for each seat before a vertical bar. Start a new line on the roll <em>after</em> a build.</p>
+<p id="logNames" class="quiet"></p>
+<label>Roll history<textarea id="rollLog" rows="6" spellcheck="false" placeholder="6 4 8 9 10 5 7 11 8"></textarea></label>
+<div class="row"><button id="auditBtn" class="primary">Audit rolls</button><button id="demoLog">Use illustrative rolls</button></div><p class="quiet">For example, “1 0 0 0 | 8 9” applies the first step of seat one’s plan before the 8 and 9. Count A as one step, including its access roads. Other seats are still at their starting positions.</p>
+</div>
+<div class="panel"><h2>Rolled vs. expected</h2><div id="auditTable" aria-live="polite"></div><p class="quiet">This tests the gross payout from dice on the actual building schedule. Robber blocks, theft, trades, discards and supply shortages are separate. A positive gap means the dice paid extra. The resource breakdown shows which cards ran hot or cold.</p></div>
+</div>
+<div class="panel" id="auditHist" hidden><h2>Running difference in cards</h2><div id="auditLegend" class="legend"></div><div class="graph" id="auditGraph"></div><div id="auditRes"></div></div>
+</section>
+<section class="view" id="math" hidden>
+<div class="panel prose" id="methods"></div>
+</section>
+<footer>Independent analysis · Base game economics · All calculations run locally</footer>
+</main>
+<script>/*MODEL*/</script>
+<script>
+const example=/*CONFIG*/;
+/*REPORT*/
+</script>
+</body>
+</html>

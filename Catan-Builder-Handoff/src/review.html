@@ -1,0 +1,51 @@
+<section class="view" id="review" hidden>
+<div class="panel">
+<div class="between"><h2>Review a Colonist game</h2><span class="tag">LOCAL FILES ONLY</span></div>
+<p>Select a historical four-player base game in the <b>eventHistory v0</b> JSON format. A link, account name or game ID alone has no moves. Use only a record you have permission to analyze. Chat and account names stay out of the report.</p>
+<div class="row"><label>Replay JSON · up to 8 MiB<input type="file" id="replayFile" accept="application/json,.json"></label><button id="sampleReplay">Try a 24-roll example</button><button id="clearReplay" hidden>Clear replay</button></div>
+<details><summary>Paste game JSON instead</summary><label>Game record<textarea id="pasteReplay" rows="4" spellcheck="false"></textarea></label><div class="row"><button id="loadReplay">Check &amp; load</button></div></details>
+<details><summary>Only have a replay link or screenshot?</summary><p>Colonist does not provide a public download for detailed game records. A replay link alone cannot be imported here. With the game visible, copy the tiles and placements into Setup. Add the roll totals and when each build happened in Audit. This reconstructs gross income for your chosen sequence without assuming any hidden cards.</p><div class="row"><button data-go="edit">Enter a position</button><button data-go="audit">Enter dice totals</button></div></details>
+<p id="replayMessage" role="alert"></p>
+</div>
+<div class="view" id="loaded" hidden>
+<div class="panel">
+<div class="between"><h2 id="replayHead">Replay</h2><span class="tag" id="historyKind"></span></div>
+<p class="quiet" id="matchMeta"></p>
+<div class="slider"><button id="prevStep" aria-label="Previous roll">−</button><label for="reviewAt" id="reviewLabel">Roll 0</label><input id="reviewAt" type="range" min="0" max="24" value="0" step="1"><button id="nextStep" aria-label="Next roll">+</button></div>
+<div class="between"><div class="row"><button id="toOpen">Opening</button><button id="toEnd">End</button></div><label>Jump to a purchase<select id="jump"></select></label></div>
+<p class="insight" id="lastRoll"></p>
+</div>
+<div class="topgrid">
+<div class="panel"><div class="between"><h2>Position at the checkpoint</h2><span class="tag" id="seatTurn"></span></div>
+<div id="reviewMap"></div><div class="legend" id="seatLegend"></div>
+<p class="quiet">White inset = city. Filled black dot = robber. Tile letters stand for wood (L), brick (B), sheep (S), wheat (W) and ore (O). Numbers in small circles identify intersections.</p></div>
+<div class="panel"><h2>Who ran hot?</h2>
+<p class="quiet">Difference between unblocked payouts and fair-dice expectation, in cards. A late city changes the expected rate only after it was bought.</p>
+<div class="graph" id="luckGraph"></div><div id="reviewTotals"></div></div>
+</div>
+<div class="panel"><div class="between"><h2>Account for every card</h2><label>Resource<select id="resource"><option value="-1">All resources</option><option value="0">Wood</option><option value="1">Brick</option><option value="2">Sheep</option><option value="3">Wheat</option><option value="4">Ore</option></select></label></div>
+<div id="ledger"></div><p class="quiet">Gross counts what the numbers would pay before robber blocks. Luck equals gross minus expected. Logged counts actual dice distributions, excluding starting grants, purchases, trades and theft. An unexplained gap calls for checking the record. The benchmark uses independent fair dice even if this game used a different setting.</p>
+<button id="auditCSV">Save full dice audit · CSV</button><span class="quiet"> All rolls, seats and resources. Excludes hidden hands and names.</span></div>
+<div class="panel"><div class="between"><h2>Which expansion is at risk?</h2><label>Inspect<select id="seatChoice"></select></label></div>
+<div id="routes"></div><p class="quiet">Costs are additional roads, with existing roads free. A rival can block the destination by settling there or at a neighboring node. Distances use the current map. They do not predict who will get the cards first.</p>
+<div id="deckView" class="insight"></div></div>
+<div class="panel" id="branchPanel"><h2>Start a new forecast here</h2>
+<p>Choose the next decision point with the slider. The new forecast sees only this position, with fresh dice. The fixed plans favor high-production cities, then an open expansion. Edit them to test alternatives.</p>
+<div class="row"><label>Hands for the production comparison<select id="handMode"><option value="empty">Starting grants, then empty</option><option value="recorded">Recorded hands · hindsight</option></select></label><button id="sendForecast" class="primary">Use position in forecast</button></div>
+<p class="quiet">The default uses the second settlement grant at the opening and assumes empty hands at later checkpoints. The production comparison ignores the moving robber and awards. Change hands and plans in Setup.</p>
+<p id="sendMessage" role="alert"></p>
+</div>
+<div class="panel" id="racePanel">
+<div class="between"><h2>Race to ten</h2><span class="tag">EXPERIMENTAL · HINDSIGHT</span></div>
+<p>Compare the selected seat’s first spending priority against an adaptive baseline. Both use the same starting hands, hidden cards and paired random streams. This retrospective scenario assumes access to recorded hands. It cannot grade a decision using only what the player knew.</p>
+<div class="row">
+<label>First priority<select id="priority"><option value="city">City</option><option value="site">Expansion</option><option value="dev">Development card</option><option value="road">One road</option></select></label>
+<label>Trials<select id="runs"><option>250</option><option>1000</option><option>2500</option></select></label>
+<label>Swap opportunity<select id="oppty"><option value="0">Off</option><option value="0.1">10% of turns</option><option value="0.25">25% of turns</option></select></label>
+<label class="inline"><input id="movingRobber" type="checkbox" checked> Robber &amp; theft</label><button id="project" class="primary">Compare to ten</button>
+</div>
+<div id="raceOutput" aria-live="polite"></div>
+<p class="quiet">The model stops at ten points or 120 further table rolls. It includes expansion conflicts, road interruptions, played knights, the remaining development deck, trades, discards and an optional robber. Automated spending and target choices are simplified. Forecast bank supply is unlimited. Percentages describe these policies and are uncalibrated.</p>
+</div>
+<div class="panel"><h2>Recorded actions</h2><div id="historyLines"></div></div>
+</div></section>

@@ -1,0 +1,1711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catan • Replay and position analysis</title>
+<style>:root{--ink:#172e2d;--sub:#546761;--line:#d9dfd9;--base:#f3f5ef;--sheet:#fffffc;--accent:#18564c;--soft:#ecf3eb;--muted:#f6f7f3;--warn:#923423}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--base);color:var(--ink);font:15px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+main{width:min(1200px,94%);margin:0 auto;padding:30px 0}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.03em;line-height:1.15;font-weight:500}
+h1{font-size:clamp(35px,4.2vw,56px)}
+h2{font-size:clamp(23px,2.1vw,29px)}
+h3{font-size:22px}
+p{color:var(--sub);margin-top:10px}
+b,strong{color:var(--ink)}
+button,input,textarea,select{font:inherit;color:var(--ink);background:var(--sheet);border:1px solid #cbd4ce;border-radius:8px;min-height:39px;padding:8px 12px;max-width:100%}
+button,select,input[type=checkbox],input[type=range]{cursor:pointer}
+button{font-weight:550;font-size:14px;white-space:nowrap;transition:background .12s}
+button:hover{background:#edf1ec}
+button:disabled,button:disabled:hover{opacity:.6;cursor:progress}
+.primary{color:white;background:var(--accent);border-color:var(--accent);padding:10px 17px}
+.primary:hover{background:#0d4038}
+.primary span{padding-left:12px}
+select{font-weight:500;padding:7px 25px 7px 9px;font-size:14px}
+label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:13px;font-weight:550;color:var(--sub);min-width:0}
+label>input:not([type=checkbox],[type=range]),label>textarea{font:15px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;width:100%}
+textarea{resize:vertical}
+label+label,.panel>label,.panel>textarea{margin-top:13px}
+.row label,.fields label,.seat label{margin:0}
+label.inline,.toggles label{flex-direction:row;align-items:center;font-size:14px;font-weight:500;gap:7px;min-height:39px;color:var(--ink)}
+input[type=checkbox]{width:17px;height:17px;margin:0;padding:0;min-height:0;accent-color:var(--accent)}
+input[type=range]{margin:0;padding:0;width:100%;height:28px;min-height:0;accent-color:var(--accent);border:0}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[role=button]:focus-visible{outline:3px solid #75bba4;outline-offset:3px}
+.between,.row,.legend,.brand,.slider,.marker,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.brand{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--accent);gap:10px}
+.hero{margin:26px 0 22px}
+.hero p{margin-top:9px;font-size:16px;max-width:790px}
+#status,.quiet,.footnote,footer,#recipe{font-size:13px;color:var(--sub);line-height:1.55}
+#status{font-weight:500}
+nav{gap:26px;border-bottom:1px solid #cdd7cf;margin-bottom:18px}
+nav button{font-weight:550;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--sub);padding:11px 1px;font-size:15px;margin-bottom:-1px}
+nav button[aria-current]{color:var(--accent);border-bottom-color:currentColor}
+.row{margin:15px 0;align-items:flex-end;column-gap:16px}
+#settings{margin-bottom:20px}
+.toggles{margin:0 0 0 auto;gap:15px}
+.view{display:grid;grid-template-columns:minmax(0,1fr);gap:17px}
+.topgrid{display:grid;gap:17px;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
+.panel{min-width:0;background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:23px 25px}
+.tag{color:var(--sub);font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.07em}
+.legend{margin:12px 0 0;gap:9px 16px}
+.marker{display:inline-flex;font-weight:600;gap:7px;color:var(--ink);white-space:nowrap;font-size:14px;flex-wrap:nowrap}
+.mark{display:inline-block;width:10px;height:10px;flex-shrink:0;background:var(--c);border-radius:50%}
+.mark.m1{border-radius:2px}.mark.m2{border-radius:0;transform:rotate(45deg);width:9px;height:9px}.mark.m3{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);width:12px;height:12px}
+.graph{margin-top:6px;min-width:0}
+.graph svg,#board svg{display:block;width:100%;overflow:visible}
+#graph{touch-action:pan-y;cursor:crosshair}
+.slider{flex-wrap:nowrap;gap:16px;margin-top:8px}
+.slider label{min-width:76px;font-weight:500;flex-direction:row;align-items:baseline;color:var(--ink);font-size:15px}
+output{font-weight:700;font-size:18px}
+.insight{margin-top:14px;color:#214c42;background:var(--soft);border-radius:8px;padding:13px 15px;font-size:14px;line-height:1.55}
+.warning,[role=alert]:not(:empty){background:#fff0df;color:var(--warn);padding:10px 14px;border:1px solid #f6dab7;border-radius:8px;margin:10px 0}
+.tbl{margin-top:14px;min-width:0}
+table{width:100%;font-size:14px;border-collapse:collapse;line-height:1.35}
+th,td{text-align:right;border-bottom:1px solid #e4e9e3;padding:11px 6px}
+th{font-size:12px;line-height:1.25;color:var(--sub);font-weight:550;vertical-align:bottom}
+th:first-child,td:first-child{padding-left:0;text-align:left}
+th:last-child,td:last-child{padding-right:0}
+td{font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#f6f8f3}
+td small{display:block;color:var(--sub);font-weight:400;font-size:12px}
+.best{color:#106050;font-weight:700}
+.snapshot td{padding-top:13px;padding-bottom:13px;font-size:16px}
+.snapshot th{font-size:12px}
+#compResult p,#probes p{font-size:14px}
+#alt,#seed{max-width:136px}
+#custom label{max-width:86px}
+#recipe{margin:10px 0}
+.rates{display:grid;grid-template-columns:78px 1fr 90px 78px 80px;gap:13px;align-items:center;padding:11px 0;border-bottom:1px solid #e4e9e3;font-size:14px;text-align:right}
+.rates>span:first-child{text-align:left}
+.rates.header{font-size:12px;color:var(--sub)}
+.track{background:#e8ebe6;border-radius:4px;position:relative;text-align:left}
+.bar{height:16px;background:var(--c);border-radius:4px}
+#board{max-width:530px;margin:14px auto 0}
+#board g[role=button]{cursor:pointer}
+#board g[role=button]:hover circle:first-of-type{stroke:var(--accent);stroke-width:3}
+#board g[role=button]:focus{outline:none}
+#board g[role=button]:focus circle:first-of-type{stroke:#177961;stroke-width:3}
+#key{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--sub)}
+#key span{display:inline-flex;align-items:center;gap:5px}
+#key i{width:12px;height:12px;display:inline-block;border-radius:2px;border:1px solid #172e2d15}
+#preview,#import{margin-top:12px}
+#seats{margin-top:12px}
+.seat{display:grid;grid-template-columns:83px 2fr 1.15fr 1.12fr .8fr 1.12fr .8fr .95fr;gap:9px;align-items:end;border-bottom:1px solid var(--line);padding:12px 0}
+.seat>.marker{min-height:39px}
+.seat input{padding:7px}
+.seat .readout{grid-column:2/-1;color:var(--sub);font-size:13px}
+#logNames{font-weight:600}
+#methods{line-height:1.65;padding:clamp(19px,4vw,47px)}
+#methods p,#methods h3,#methods h2,#methods ul{max-width:820px;margin-left:auto;margin-right:auto}
+#methods h3{margin-top:28px}
+#methods ul{padding-left:22px;color:var(--sub)}
+.eq{border-left:3px solid #76a593;padding:10px 15px;background:#f5f8f5;font-weight:550;font-size:16px;color:#214b40}
+footer{padding:24px 0 10px;text-align:center}
+@media(min-width:1000px){.topgrid>.panel{display:flex;flex-direction:column}.snapshot .insight{margin-top:auto}.snapshot .quiet{margin-bottom:15px}}
+@media(max-width:1020px){.topgrid{grid-template-columns:minmax(0,1fr)}.toggles{margin:0}#settings{column-gap:12px}.hero p{max-width:630px}.seat{grid-template-columns:repeat(4,minmax(0,1fr))}.seat>.marker{grid-column:1/-1;min-height:20px}.seat label:nth-child(2){grid-column:span 2}.seat label:nth-child(8){grid-column:4;grid-row:2}.seat .readout{grid-column:1/-1}.panel{padding:21px}}
+@media(max-width:700px){
+ main{width:100%;padding:18px 13px}.brand{font-size:10px;letter-spacing:.1em;gap:5px}.brand svg{width:25px;height:26px}
+ .hero{margin:21px 0 10px;gap:14px}.hero p{font-size:15px}#status{font-size:12px}.hero button{display:none}
+ nav{gap:4px 15px;margin-bottom:12px}nav button{font-size:14px;min-height:40px;padding:7px 0}
+ .view,.topgrid{gap:12px}.panel{padding:17px 15px;border-radius:13px}
+ .row,#settings{gap:9px;align-items:flex-end}.row>label{flex:1;min-width:max-content}#settings>label{min-width:0}#settings>label:first-child{flex:1.25}
+ select,button,input,textarea,label>input:not([type=checkbox],[type=range]),label>textarea{font-size:16px;min-height:43px}select{padding:7px 5px}
+ label{font-size:12px}button,.primary{font-size:14px}
+ .toggles{width:100%;flex-wrap:wrap;justify-content:space-between}label.inline,.toggles label{min-height:34px;font-size:13px;gap:5px}
+ #settings{margin-bottom:11px}#settings select{width:100%;font-size:14px}
+ .marker,.legend .marker{font-size:13px;gap:5px}.mark{width:9px;height:9px}.legend{gap:7px 12px}
+ table,.snapshot td{font-size:13px}th,.snapshot th{font-size:11px}th,td{padding:10px 3px}td small{font-size:11px}
+ #timeTable table,#compResult table,#probes table{font-size:13px}
+ .responsive thead{display:none}
+ .responsive tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 9px;border-bottom:1px solid var(--line);padding:12px 0}
+ .responsive tbody tr:last-child{border-bottom:none}
+ .responsive td{padding:0;text-align:left;border:0;white-space:normal;font-weight:550;font-size:15px}
+ .responsive td:first-child{grid-column:1/-1;font-weight:600;font-size:14px}
+ .responsive td::before{display:block;content:attr(data-key);color:var(--sub);font-size:12px;font-weight:400}
+ .responsive td:first-child::before{content:none}
+ .rates{grid-template-columns:60px 1fr 52px 46px 48px;gap:6px;font-size:13px}.rates.header{font-size:11px}
+ #goal,#phase{width:100%}#mix .row>label{flex:1 1 43%;min-width:140px}#mix #custom label{flex:1 1 55px;min-width:48px}
+ #mixTable table,#recipeTable table,#auditRes table{font-size:12px}
+ #compareForm .inline{flex-basis:100%}.row label.inline{min-width:0}
+ .seat{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}.seat input{padding:6px 4px}
+ #export{white-space:normal}
+}
+@media(max-width:400px){h1{font-size:31px}h2{font-size:22px}main{padding:14px 9px}.panel{padding:15px 11px}#status{font-size:11px}.rates{grid-template-columns:55px 1fr 42px 44px 40px;gap:5px}.legend{gap:8px}.marker,.legend .marker{font-size:12px}.snapshot th{font-size:11px}.toggles label{font-size:12px}.toggles{gap:4px}#mixTable .marker,#auditRes .marker{font-size:11px}#mixTable td,#auditRes td{padding-left:2px;padding-right:2px}#mixTable th,#auditRes th{font-size:10px}.responsive tr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#board{width:100%;margin-top:8px;margin-bottom:8px}
+.narrow{display:none}
+@media(max-width:700px){nav{gap:4px;justify-content:space-between}nav button{font-size:14px}.wide{display:none}.narrow{display:inline}#board{max-width:540px}.responsive td{overflow-wrap:anywhere}}
+@media(max-width:350px){nav button{font-size:13px}.toggles label{font-size:11px}#settings select{font-size:13px}.rates.header{font-size:10px}}
+@media(min-width:370px) and (max-width:400px){.responsive tr{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#orders .altplan{font:600 14px/1.1 ui-monospace,monospace;min-height:32px;padding:5px 10px}
+
+
+#reviewMap{width:100%;max-width:540px;margin:12px auto 0}
+#review details{margin-top:12px}
+#review summary{cursor:pointer;color:var(--accent);font-weight:550}
+#review input[type=file]{font:14px/1.35 inherit;padding:7px;max-width:100%}
+#review .row label{min-width:0;max-width:100%}
+#review .row select,#review .row input[type=file]{width:100%}
+#review input[type=checkbox]{flex-shrink:0}
+#review .row{align-items:flex-end}
+#historyLines{max-height:300px;overflow:auto}
+#historyLines p{margin:0;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+#review .slider{margin:18px 0 0;gap:12px}
+#reviewLabel{font-weight:650;min-width:70px}
+#prevStep,#nextStep{font-size:18px;line-height:1;min-width:40px}
+#jump{max-width:100%}
+#review .between label{max-width:100%}
+#review .tag{line-height:1.55}
+#review .quiet{font-size:14px}
+#review #matchMeta{overflow-wrap:anywhere}
+#review .mini{font-size:12px;color:var(--sub)}
+#historyLines button{padding:3px 8px;min-height:26px;margin-right:8px;font-size:13px}
+#alternativeGame{color:var(--accent);font-weight:600}
+@media(max-width:700px){#review .row>label{flex:1 1 140px}#review .row>label:first-child{flex-basis:100%}#review #handMode{width:100%}#review .between label{width:100%}#review #reviewTotals .marker{font-size:12px}nav{gap:4px}nav button{font-size:13px}}
+@media(max-width:370px){nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{font-size:14px}#review .slider{gap:7px}}
+
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="between"><div class="brand"><svg aria-hidden="true" viewBox="0 0 34 36" width="31" height="33"><path fill="#18564c" d="M17 0 33 9v18l-16 9L1 27V9Z"/><g fill="#fffdf7"><circle cx="10" cy="21" r="2.2"/><circle cx="17" cy="17" r="2.2"/><circle cx="24" cy="13" r="2.2"/></g></svg>CATAN &nbsp; / &nbsp; POSITION ANALYSIS</div>
+<span id="status" role="status">Preparing the forecast…</span></div>
+<div class="between hero"><div><h1>Who gets to five first?</h1>
+<p id="dek">Compare four build plans on the same dice rolls. Each point comes from a settlement or a city upgrade.</p></div>
+<button class="primary" data-go="review">Import game</button></div>
+</header>
+<nav aria-label="Sections">
+<button data-go="review"><span class="wide">Import &amp; replay</span><span class="narrow">Import</span></button>
+<button data-go="forecast" aria-current="page">Forecast</button>
+<button data-go="mix"><span class="wide">Production*</span><span class="narrow">Pips*</span></button>
+<button data-go="edit"><span class="wide">Board &amp; plans</span><span class="narrow">Setup</span></button>
+<button data-go="audit"><span class="wide">Dice audit</span><span class="narrow">Audit</span></button>
+<button data-go="math"><span class="wide">Method</span><span class="narrow">Math</span></button>
+</nav>
+<div id="settings" class="row">
+<label>Player trades<select id="trade"><option value="0">Off</option><option value="0.1">10% of turns</option><option value="0.25">25% of turns</option><option value="0.5">50% of turns</option><option value="1">Every turn</option></select></label>
+<label>Trials<select id="trials"><option value="1000">1,000</option><option value="5000" selected>5,000</option><option value="10000">10,000</option><option value="30000">30,000</option></select></label>
+<label>Next to roll<select id="first"></select></label>
+<div class="row toggles"><label><input id="discards" type="checkbox" checked> Discard on 7</label>
+<label><input id="usePorts" type="checkbox" checked> Ports</label>
+<label><input id="protect" type="checkbox" checked> Trade early</label></div>
+</div>
+<p class="insight" id="upstream" hidden></p><p class="warning" id="warning" role="alert" hidden></p>
+<section class="view" id="review" hidden>
+<div class="panel">
+<div class="between"><h2>Review a Colonist game</h2><span class="tag">LOCAL FILES ONLY</span></div>
+<p>Select a historical four-player base game in the <b>eventHistory v0</b> JSON format. A link, account name or game ID alone has no moves. Use only a record you have permission to analyze. Chat and account names stay out of the report.</p>
+<div class="row"><label>Replay JSON · up to 8 MiB<input type="file" id="replayFile" accept="application/json,.json"></label><button id="sampleReplay">Try a 24-roll example</button><button id="clearReplay" hidden>Clear replay</button></div>
+<details><summary>Paste game JSON instead</summary><label>Game record<textarea id="pasteReplay" rows="4" spellcheck="false"></textarea></label><div class="row"><button id="loadReplay">Check &amp; load</button></div></details>
+<details><summary>Only have a replay link or screenshot?</summary><p>Colonist does not provide a public download for detailed game records. A replay link alone cannot be imported here. With the game visible, copy the tiles and placements into Setup. Add the roll totals and when each build happened in Audit. This reconstructs gross income for your chosen sequence without assuming any hidden cards.</p><div class="row"><button data-go="edit">Enter a position</button><button data-go="audit">Enter dice totals</button></div></details>
+<p id="replayMessage" role="alert"></p>
+</div>
+<div class="view" id="loaded" hidden>
+<div class="panel">
+<div class="between"><h2 id="replayHead">Replay</h2><span class="tag" id="historyKind"></span></div>
+<p class="quiet" id="matchMeta"></p>
+<div class="slider"><button id="prevStep" aria-label="Previous roll">−</button><label for="reviewAt" id="reviewLabel">Roll 0</label><input id="reviewAt" type="range" min="0" max="24" value="0" step="1"><button id="nextStep" aria-label="Next roll">+</button></div>
+<div class="between"><div class="row"><button id="toOpen">Opening</button><button id="toEnd">End</button></div><label>Jump to a purchase<select id="jump"></select></label></div>
+<p class="insight" id="lastRoll"></p>
+</div>
+<div class="topgrid">
+<div class="panel"><div class="between"><h2>Position at the checkpoint</h2><span class="tag" id="seatTurn"></span></div>
+<div id="reviewMap"></div><div class="legend" id="seatLegend"></div>
+<p class="quiet">White inset = city. Filled black dot = robber. Tile letters stand for wood (L), brick (B), sheep (S), wheat (W) and ore (O). Numbers in small circles identify intersections.</p></div>
+<div class="panel"><h2>Who ran hot?</h2>
+<p class="quiet">Difference between unblocked payouts and fair-dice expectation, in cards. A late city changes the expected rate only after it was bought.</p>
+<div class="graph" id="luckGraph"></div><div id="reviewTotals"></div></div>
+</div>
+<div class="panel"><div class="between"><h2>Account for every card</h2><label>Resource<select id="resource"><option value="-1">All resources</option><option value="0">Wood</option><option value="1">Brick</option><option value="2">Sheep</option><option value="3">Wheat</option><option value="4">Ore</option></select></label></div>
+<div id="ledger"></div><p class="quiet">Gross counts what the numbers would pay before robber blocks. Luck equals gross minus expected. Logged counts actual dice distributions, excluding starting grants, purchases, trades and theft. An unexplained gap calls for checking the record. The benchmark uses independent fair dice even if this game used a different setting.</p>
+<button id="auditCSV">Save full dice audit · CSV</button><span class="quiet"> All rolls, seats and resources. Excludes hidden hands and names.</span></div>
+<div class="panel"><div class="between"><h2>Which expansion is at risk?</h2><label>Inspect<select id="seatChoice"></select></label></div>
+<div id="routes"></div><p class="quiet">Costs are additional roads, with existing roads free. A rival can block the destination by settling there or at a neighboring node. Distances use the current map. They do not predict who will get the cards first.</p>
+<div id="deckView" class="insight"></div></div>
+<div class="panel" id="branchPanel"><h2>Start a new forecast here</h2>
+<p>Choose the next decision point with the slider. The new forecast sees only this position, with fresh dice. The fixed plans favor high-production cities, then an open expansion. Edit them to test alternatives.</p>
+<div class="row"><label>Hands for the production comparison<select id="handMode"><option value="empty">Starting grants, then empty</option><option value="recorded">Recorded hands · hindsight</option></select></label><button id="sendForecast" class="primary">Use position in forecast</button></div>
+<p class="quiet">The default uses the second settlement grant at the opening and assumes empty hands at later checkpoints. The production comparison ignores the moving robber and awards. Change hands and plans in Setup.</p>
+<p id="sendMessage" role="alert"></p>
+</div>
+<div class="panel" id="racePanel">
+<div class="between"><h2>Race to ten</h2><span class="tag">EXPERIMENTAL · HINDSIGHT</span></div>
+<p>Compare the selected seat’s first spending priority against an adaptive baseline. Both use the same starting hands, hidden cards and paired random streams. This retrospective scenario assumes access to recorded hands. It cannot grade a decision using only what the player knew.</p>
+<div class="row">
+<label>First priority<select id="priority"><option value="city">City</option><option value="site">Expansion</option><option value="dev">Development card</option><option value="road">One road</option></select></label>
+<label>Trials<select id="runs"><option>250</option><option>1000</option><option>2500</option></select></label>
+<label>Swap opportunity<select id="oppty"><option value="0">Off</option><option value="0.1">10% of turns</option><option value="0.25">25% of turns</option></select></label>
+<label class="inline"><input id="movingRobber" type="checkbox" checked> Robber &amp; theft</label><button id="project" class="primary">Compare to ten</button>
+</div>
+<div id="raceOutput" aria-live="polite"></div>
+<p class="quiet">The model stops at ten points or 120 further table rolls. It includes expansion conflicts, road interruptions, played knights, the remaining development deck, trades, discards and an optional robber. Automated spending and target choices are simplified. Forecast bank supply is unlimited. Percentages describe these policies and are uncalibrated.</p>
+</div>
+<div class="panel"><h2>Recorded actions</h2><div id="historyLines"></div></div>
+</div></section>
+
+<section id="forecast" class="view">
+<div class="topgrid">
+<div class="panel">
+<div class="between"><h2 id="chartHead">Chance of reaching five</h2><select id="measure" aria-label="Chart metric"><option value="reached">Five points</option><option value="cards">Gross cards</option><option value="pips">Production</option><option value="vp">Points</option><option value="settle">Next site</option><option value="city">Next city</option><option value="port">Port access</option><option value="dev">Dev purchase</option><option value="finish">Plan complete</option></select></div>
+<div class="legend" id="legend"></div>
+<div id="graph" class="graph"></div>
+<div class="slider"><label for="roll">Roll <output id="rollNumber">60</output></label><input id="roll" type="range" min="0" max="100" step="1" value="60" aria-label="Table roll for snapshot"></div>
+</div>
+<div class="panel snapshot">
+<div class="between"><h2 id="snapTitle">After 60 rolls</h2><span class="tag">TABLE ROLLS</span></div>
+<div id="snap"></div>
+<p class="quiet" id="description"></p><p class="insight" id="takeaway"></p>
+</div>
+</div>
+<div class="panel">
+<div class="between"><h2>When the builds land</h2><span class="quiet">Median table roll · 10th to 90th percentiles shown at five</span></div>
+<div id="timeTable"></div>
+<p class="quiet">Pips at five count the first five building points in the plan. A turn can add several points. A dash means the plan never includes that milestone. &gt;100 means fewer than the required share got there in the simulation. The race ends at five. Each seat continues its plan and earns income on its final buildings.</p>
+</div>
+<div class="panel" id="compareBox">
+<div class="between"><h2>Change one decision</h2><span class="tag">PAIRED DICE</span></div>
+<p>Keep the map, seat order and random draws fixed. Try the port before both cities with <b>A12</b>, or after both with <b>12A</b>.</p>
+<form class="row" id="compareForm">
+<label>Seat<select id="who"></select></label>
+<label>Alternative plan<input id="alt" value="A12" maxlength="24" spellcheck="false"></label>
+<label class="inline"><input id="noPort" type="checkbox"> Remove this seat’s ports</label>
+<button class="primary">Compare</button>
+</form>
+<div id="compResult" aria-live="polite"></div>
+</div>
+<div class="panel"><div class="between"><h2>Which order works best?</h2><button id="sweepBtn">Test build orders</button></div>
+<p>Try every valid order of the selected seat’s applied plan, holding the other seats fixed. The same dice are used for each order. Compare the chance of being first to five with gross cards earned through <span id="sweepAt">roll 60</span>.</p>
+<div id="orders" aria-live="polite"></div></div>
+<p class="footnote">Four seats, fair dice and fixed routes. A trade opportunity requires a mutually useful swap. Buildings stay fixed after the last planned purchase. Robber moves, stealing and card effects are excluded. Results measure production and timing, not win probability.</p>
+</section>
+<section class="view" id="mix" hidden>
+<div class="panel">
+<div class="between"><h2>What can the income buy?</h2><span class="tag">PER 36 ROLLS</span></div>
+<p>Production* counts cards that can go into a specific recipe after giving the bank or port its share. Change the recipe to see when the rankings flip.</p>
+<div class="row"><label>Position<select id="phase"><option value="initial">Current position</option><option value="at">Forecast at roll 60</option><option value="final">Plan completed</option></select></label>
+<label>Recipe<select id="goal"><option value="road">Road</option><option value="site">Settlement</option><option value="expand" selected>Road + settlement</option><option value="city">City</option><option value="dev">Development card</option><option value="custom">Custom bundle</option></select></label></div>
+<div id="custom" class="row" hidden></div>
+<div id="recipe" class="quiet"></div>
+<div id="quality"></div>
+<p class="quiet">The colored length is usable production for this recipe. The rest is the conversion cost. Port gain holds the buildings fixed and compares access to the 4:1 bank alone. These rates ignore timing, hand limits, the current hand and other players.</p>
+</div>
+<div class="topgrid">
+<div class="panel"><h2>Where the cards come from</h2><div id="mixTable"></div><p class="quiet">Each resource shows expected cards per 36 rolls. Hit is the chance a roll pays at least one card. Shared numbers pay together.</p></div>
+<div class="panel"><h2>How many purchases per 36 rolls?</h2><div id="recipeTable"></div><p class="quiet">Each column spends the full income separately. A dev purchase measures access to the deck. It gives no guaranteed knight or point.</p></div>
+</div>
+<div class="panel">
+<div class="between"><h2>Time to the first purchase</h2><button id="probeBtn" class="primary">Test each recipe</button></div>
+<p>Use each starting hand and its actual dice exposure. Run four independent spending plans from the current position. This benchmark uses the bank and any enabled ports, without player swaps, piece limits or competition for space.</p>
+<div id="probes" aria-live="polite"></div>
+</div>
+</section>
+<section class="view" id="edit" hidden>
+<div class="topgrid">
+<div class="panel">
+<div class="between"><h2>Intersection index</h2><span class="tag">54 NODES · 72 EDGES</span></div>
+<div id="board"></div>
+<div id="key"></div><p id="nodeDetails" class="insight">Select an intersection to inspect its production.</p>
+</div>
+<div class="panel">
+<h2>Enter the map</h2>
+<p>Read the tile centers from top to bottom, then left to right. Each entry is a roll followed by a resource letter. Use a dash for the desert.</p>
+<label>Tiles in rows of 3, 4, 5, 4 and 3<textarea id="tiles" rows="5" spellcheck="false"></textarea></label>
+<label><span id="portCaption">Ports in clockwise order, starting at nodes 2 and 6</span><input id="ports" spellcheck="false"></label>
+<p class="quiet">Use 3 for a generic port, a resource letter for 2:1, or a dash for none. Add @S to any site to set a sheep port manually, or @- to remove one.</p>
+<button id="preview">Preview map</button>
+<p id="previewMsg" role="alert"></p>
+</div>
+</div>
+<div class="panel">
+<div class="between"><h2>Seats &amp; build orders</h2><span class="quiet">In turn order</span></div>
+<p>Enter occupied intersection numbers separated by spaces. Prefix a city with * and list the second placement second. For a quick comparison you can skip the map and write a site as <b>6S,10S,5O</b> or <b>8S,5W,3W@3</b>.</p>
+<p><b>A</b> and <b>B</b> expand to the specified sites, paying for the remaining roads first. A digit upgrades that site in order of ownership. <b>1A2</b> upgrades the first site, settles A, then upgrades the second. <b>D</b> buys a development card and <b>R</b> buys a road. Leave a plan empty to hold production fixed.</p>
+<div id="seats"></div>
+<p class="quiet">For a midgame snapshot use the actual hand, e.g. LBSWO, or a dash for empty. “auto” grants one card per productive tile at the second settlement. Use a hand assumption for unknown opponents. The model accepts your remaining road counts and assumes the sites stay available.</p>
+<div class="row"><label>Random seed<input type="number" id="seed" min="0" max="4294967295" step="1"></label>
+<button id="apply" class="primary">Apply &amp; forecast</button><button id="reset">Load worked example</button></div>
+<p id="editMsg" role="alert"></p>
+</div>
+<div class="panel"><div class="between"><h2>Reuse this position</h2><button id="export">Export current inputs</button></div><p>Export the last applied setup as editable JSON. Copy the text to keep it after closing this report or paste a previous export to restore it.</p><label>Position data<textarea id="json" rows="4" spellcheck="false"></textarea></label><button id="import">Load JSON &amp; forecast</button><p role="alert" id="importMsg"></p></div>
+</section>
+<section class="view" id="audit" hidden>
+<div class="topgrid">
+<div class="panel"><h2>Did the dice underpay you?</h2>
+<p>Paste a sequence of roll totals. A single line uses the initial buildings for every roll. To include real construction, put the number of completed plan steps for each seat before a vertical bar. Start a new line on the roll <em>after</em> a build.</p>
+<p id="logNames" class="quiet"></p>
+<label>Roll history<textarea id="rollLog" rows="6" spellcheck="false" placeholder="6 4 8 9 10 5 7 11 8"></textarea></label>
+<div class="row"><button id="auditBtn" class="primary">Audit rolls</button><button id="demoLog">Use illustrative rolls</button></div><p class="quiet">For example, “1 0 0 0 | 8 9” applies the first step of seat one’s plan before the 8 and 9. Count A as one step, including its access roads. Other seats are still at their starting positions.</p>
+</div>
+<div class="panel"><h2>Rolled vs. expected</h2><div id="auditTable" aria-live="polite"></div><p class="quiet">This tests the gross payout from dice on the actual building schedule. Robber blocks, theft, trades, discards and supply shortages are separate. A positive gap means the dice paid extra. The resource breakdown shows which cards ran hot or cold.</p></div>
+</div>
+<div class="panel" id="auditHist" hidden><h2>Running difference in cards</h2><div id="auditLegend" class="legend"></div><div class="graph" id="auditGraph"></div><div id="auditRes"></div></div>
+</section>
+<section class="view" id="math" hidden>
+<div class="panel prose" id="methods"></div>
+</section>
+<footer>Independent analysis · Base game economics · All calculations run locally</footer>
+</main>
+<script>/* A production and timing model, not a game engine. No dependencies.
+   Every array in resource space uses lumber, brick, sheep, wheat, ore, in that order. */
+'use strict';
+const Model = (() => {
+const RES='LBSWO', names=['Wood','Brick','Sheep','Wheat','Ore'];
+const recipes={road:[1,1,0,0,0], site:[1,1,1,1,0], expand:[2,2,1,1,0], city:[0,0,0,2,3], dev:[0,0,1,1,1]};
+const zero=()=>[0,0,0,0,0], sum=a=>a.reduce((s,x)=>s+x,0);
+const pips=n=>Math.max(0,6-Math.abs(7-n));
+function check(ok,msg){if(!ok)throw new Error(msg)}
+function integer(x,lo,hi,label){check(Number.isInteger(x)&&x>=lo&&x<=hi,label+' must be an integer from '+lo+' to '+hi+'.');return x}
+const words=s=>String(s||'').trim().toUpperCase().split(/\s+/).filter(Boolean);
+const tokens=s=>String(s||'').toUpperCase().replace(/\s/g,'');
+function tile(s){
+ if(s==='-') return null;
+ check(/^(?:[2-68-9]|1[012])[LBSWO]$/.test(s),'Invalid tile “'+s+'”. Use 6L, 10O or - for desert.');
+ return [+s.slice(0,-1),RES.indexOf(s.slice(-1))];
+}
+// In these units, a pointy hex center is (2q+r, 3r). Equal integer corners are one node.
+function geometry(){
+ const hexes=[],nodes=[],byPos=new Map(),edges=new Map();
+ for(let r=-2;r<=2;r++)for(let q=-2;q<=2;q++)if(Math.abs(q+r)<=2){
+  const x=2*q+r,y=3*r,id=hexes.length;
+  const corners=[[0,-2],[1,-1],[1,1],[0,2],[-1,1],[-1,-1]].map(([u,v])=>{
+   const a=x+u,b=y+v,key=a+','+b;
+   if(!byPos.has(key)){const obj={x:a,y:b,hexes:[],near:[]};byPos.set(key,obj);nodes.push(obj)}
+   const obj=byPos.get(key);obj.hexes.push(id);return obj;
+  });
+  hexes.push({q,r,x,y,corners});
+ }
+ nodes.sort((a,b)=>a.y-b.y||a.x-b.x).forEach((n,j)=>n.id=j+1);
+ for(const h of hexes)h.corners.forEach((v,i)=>{
+  const w=h.corners[(i+1)%6],e=[v.id,w.id].sort((a,b)=>a-b);
+  if(!edges.has(e.join())){edges.set(e.join(),e);v.near.push(w.id);w.near.push(v.id)}
+ });
+ const pairs=[[2,6],[7,11],[27,33],[43,47],[54,50],[52,48],[39,34],[22,17],[4,1]];
+ return {hexes,nodes,edges:[...edges.values()],pairs};
+}
+const map=geometry();
+function board(conf){
+ const labels=words(conf.tiles),ports=words(conf.ports);
+ check(labels.length===19,'Use 19 tile entries in rows of 3, 4, 5, 4 and 3.');
+ check(ports.length===9&&ports.every(v=>/^[3LBSWO-]$/.test(v)),'Supply 9 port codes. Use 3, L, B, S, W, O or -.');
+ const tiles=labels.map(tile),pairs=conf.portPairs||map.pairs;
+ check(Array.isArray(pairs)&&pairs.length===9&&pairs.every(v=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isInteger(n)&&n>=1&&n<=54)&&map.nodes[v[0]-1].near.includes(v[1]))&&new Set(pairs.flat()).size===18,'Use nine separate paired port edges.');
+ const locations=map.nodes.map(n=>{
+  const pi=pairs.findIndex(p=>p.includes(n.id));
+  return {id:n.id,items:n.hexes.map(j=>tiles[j]).filter(Boolean),port:pi<0?'-':ports[pi]};
+ });
+ return {labels,tiles,ports,locations,pairs};
+}
+function location(raw,brd){
+ let [s,override,...rest]=String(raw||'').trim().toUpperCase().split('@');
+ check(rest.length===0&&(override===undefined||/^[3LBSWO-]$/.test(override)),'Use a port suffix such as @3, @L or @-.');
+ let place;
+ if(/^\d+$/.test(s)) place=brd.locations[integer(+s,1,54,'Intersection')-1];
+ else {check(s&&s.split(',').length<=3,'Enter a node ID or up to three comma-separated tiles per site.');
+  place={id:null,items:s.split(',').map(tile).filter(Boolean),port:'-'};
+ }
+ return {...place,port:override||place.port};
+}
+// Sustainable bundles per 36 rolls. Fractional bank conversions are allowed here only.
+function throughput(p,k,c){
+ check(sum(c)>0,'A bundle must cost at least one card.');
+ let lo=0,hi=sum(p)/sum(c);
+ for(let j=0;j<52;j++){
+  const q=(lo+hi)/2;let bal=0;
+  for(let r=0;r<5;r++){const s=p[r]-q*c[r];bal+=s>0?s/k[r]:s}
+  if(bal>=0)lo=q;else hi=q;
+ }
+ return lo;
+}
+function stage(sites,enabled){
+ const by=Array.from({length:13},()=>[]),p=zero(),k=[4,4,4,4,4];
+ let points=0;
+ for(const {items,port,city} of sites){
+  points+=city?2:1;
+  for(const [d,r] of items)for(let m=0;m<(city?2:1);m++){by[d].push(r);p[r]+=pips(d)}
+  if(enabled&&port!=='-')for(let r=0;r<5;r++)k[r]=Math.min(k[r],port==='3'?3:port===RES[r]?2:4);
+ }
+ let e2=0,hit=0;
+ for(let d=2;d<=12;d++)if(by[d].length){e2+=pips(d)*by[d].length**2/36;hit+=pips(d)/36}
+ return {by,p,k,points,total:sum(p),variance:Math.max(0,e2-(sum(p)/36)**2),hit,sites:sites.slice(),cost:null};
+}
+function prepare(conf){
+ const brd=board(conf),taken=[],warnings=[];
+ check(conf.players.length===4,'This model expects four seats.');
+ const players=conf.players.map((raw,i)=>{
+  const label=raw.name+' • ',start=words(raw.start),plan=tokens(raw.plan);
+  check(start.length>=2&&start.length<=9,label+'Enter at least two occupied sites and at most nine.');
+  check(/^[ABDR1-9]{0,20}$/.test(plan),label+'Plans take up to 20 steps. Use A, B, R, D or a site number.');
+  const sites=start.map(str=>({...location(str.replace(/^\*/,''),brd),city:str.startsWith('*')}));
+  check(sites.filter(s=>s.city).length<=4&&sites.filter(s=>!s.city).length<=5,label+'Check the number of cities and settlements.');
+  const hand=zero();
+  if(tokens(raw.hand)==='AUTO'){for(const [,r] of sites[1].items)hand[r]++}
+  else if(tokens(raw.hand)!=='-'&&tokens(raw.hand)!=='0'){
+   const h=tokens(raw.hand);check(/^[LBSWO]{0,95}$/.test(h),label+'Enter hand as card letters, e.g. LLWO, auto or -.');
+   for(const c of h)hand[RES.indexOf(c)]++;
+  }
+  const enabled=conf.usePorts!==false&&raw.disablePorts!==true;
+  const stages=[],used=new Set();
+  function add(action,cost,reserve,doIt){
+   const f=stage(sites,enabled);
+   stages.push({...f,action,cost,reserve:reserve||cost});doIt();
+  }
+  for(const act of plan){
+   if(act==='A'||act==='B'){
+    check(!used.has(act),label+'Each expansion site can be used once.');used.add(act);
+    check(sites.filter(s=>!s.city).length<5,label+'Upgrade a settlement before adding another.');
+    const place=location(raw[act.toLowerCase()],brd),roads=integer(raw.roads[act==='A'?0:1],0,15,label+'Road count');
+    for(let j=roads;j>0;j--)add('road',recipes.road,[j+1,j+1,1,1,0],()=>{});
+    add('site',recipes.site,null,()=>sites.push({...place,city:false}));
+   }else if(act==='R'||act==='D')add(act==='R'?'road':'dev',act==='R'?recipes.road:recipes.dev,null,()=>{});
+   else {
+    const j=Number(act)-1;
+    check(sites[j]&&!sites[j].city,label+'Site '+act+' must already be a settlement to upgrade it.');
+    check(sites.filter(s=>s.city).length<4,label+'Four cities are already on the board.');
+    add('city',recipes.city,null,()=>sites[j]={...sites[j],city:true});
+   }
+  }
+  stages.push(stage(sites,enabled));
+  for(const s of sites)if(s.id) {
+    for(const id of taken)if(id===s.id||map.nodes[id-1].near.includes(s.id))warnings.push('Nodes '+id+' and '+s.id+' overlap or violate spacing. Forecasts treat routes as independent.');
+    taken.push(s.id);
+  }
+  check(stages.length<=64,label+'Shorten this plan to 63 individual purchases or less.');
+  return {name:raw.name,raw,hand,plan,stages};
+ });
+ return {players,brd,warnings:[...new Set(warnings)]};
+}
+// Test exact affordability. Protect all direct ingredients first, then count whole trades.
+function canPay(h,c,k){
+ let spare=0;
+ for(let r=0;r<5;r++){const d=h[r]-c[r];spare+=d<0?d:Math.floor(d/k[r])}
+ return spare>=0;
+}
+function buy(h,f,next){
+ const c=f.cost,k=f.k;
+ if(!canPay(h,c,k))return false;
+ let due=0;
+ for(let r=0;r<5;r++){
+  if(h[r]<c[r]){due+=c[r]-h[r];h[r]=0}
+  else h[r]-=c[r];
+ }
+ // Prefer cheap conversions and avoid sacrificing inputs to the next purchase when possible.
+ while(due>0){
+  let best=-1,score=-Infinity;
+  for(let r=0;r<5;r++)if(h[r]>=k[r]){
+   const v=h[r]-k[r],guard=next.reserve?next.reserve[r]:0;
+   const val=-20*k[r]-4*Math.max(0,guard-v)+Math.min(v,9)+f.p[r]/40;
+   if(val>score){best=r;score=val}
+  }
+  if(best<0)throw new Error('Conversion invariant failed.');
+  h[best]-=k[best];due--;
+ }
+ return true;
+}
+// Reduce exposure to discards while saving for a multi-card purchase.
+// Each exchange fills a current deficit, so the loop finishes in at most sum(cost) steps.
+function protect(h,f){
+ const c=f.cost;
+ while(true){
+  let src=-1,dst=-1;
+  for(let r=0;r<5;r++){
+   if(h[r]<c[r]&&(dst<0||f.p[r]<f.p[dst]))dst=r;
+   if(h[r]-c[r]>=f.k[r]&&(src<0||f.k[r]<f.k[src]||(f.k[r]===f.k[src]&&h[r]-c[r]>h[src]-c[src])))src=r;
+  }
+  if(src<0||dst<0||(f.p[dst]>0&&sum(h)<8))break;
+  h[src]-=f.k[src];h[dst]++;
+ }
+}
+function discard(h,f){
+ const n=h[0]+h[1]+h[2]+h[3]+h[4];if(n<=7)return 0;
+ const loss=Math.floor(n/2);
+ for(let j=0;j<loss;j++){
+  let best=-1,val=-Infinity;
+  for(let r=0;r<5;r++)if(h[r]){
+   const spare=h[r]-(f.reserve?f.reserve[r]:0);
+   const v=(spare>0?100:0)+4*spare+f.p[r]/5+f.k[r];
+   if(v>val){val=v;best=r}
+  }
+  h[best]--;
+ }
+ return loss;
+}
+// One reciprocal 1:1 swap if both players have an excess and a deficit for their next bundle.
+function swap(i,states,players){
+ const a=states[i],f=players[i].stages[a.j];if(!f.reserve)return false;
+ for(let delta=1;delta<4;delta++){
+  const j=(i+delta)%4,b=states[j],g=players[j].stages[b.j];if(!g.reserve)continue;
+  let give=-1,get=-1;
+  for(let r=0;r<5;r++){
+   if(a.h[r]>f.reserve[r]&&b.h[r]<g.reserve[r])give=r;
+   if(a.h[r]<f.reserve[r]&&b.h[r]>g.reserve[r])get=r;
+  }
+  if(give>=0&&get>=0){
+   a.h[give]--;b.h[give]++;a.h[get]++;b.h[get]--;a.trades++;b.trades++;return true;
+  }
+ }
+ return false;
+}
+function random(seed){
+ // Mulberry32. A new deterministic stream for each trial, independent of plan and horizon.
+ return ()=>{let t=seed=(seed+0x6D2B79F5)|0;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296};
+}
+function dice(u){const v=Math.floor(36*u);return 2+Math.floor(v/6)+(v%6)}
+function run(conf,probe=null){
+ const prep=prepare(conf),ps=prep.players,H=integer(conf.rolls,1,1000,'Horizon'),N=integer(conf.trials,1,1000000,'Trials');
+ const first=integer(conf.first,0,3,'Next seat');integer(conf.seed,0,4294967295,'Seed');
+ check(Number.isFinite(conf.trade)&&conf.trade>=0&&conf.trade<=1,'Trade chance must be between 0 and 1.');
+ if(probe){
+  check(Object.hasOwn(recipes,probe)&&conf.trade===0,'Benchmarks require a known cost and no player trades.');
+  // A separate purchasing-power benchmark, ignoring space, pieces and rivals.
+  for(const p of ps){
+   const f=p.stages[0],actions=probe==='expand'?['road','site']:[probe];
+   p.stages=actions.map((x,j)=>({...f,cost:recipes[x],action:x,reserve:j===0?recipes[probe]:recipes[x]})).concat(f);
+  }
+ }
+ const hist=()=>new Float64Array(H+1);
+ const results=ps.map(p=>({p,counts:p.stages.map(hist),first:hist(),gross:hist(),lost:hist(),trades:hist(),hands:hist(),observed:[],hits:[],completed:[],earned:[]}));
+ for(let it=0;it<N;it++){
+  const rand=random((conf.seed+Math.imul(it,0x9E3779B9))|0);
+  const states=ps.map((p,i)=>{
+   const points=p.stages[0].points;results[i].counts[0][0]++;
+   results[i].hands[0]+=sum(p.hand);
+   return {h:p.hand.slice(),j:0,gross:0,lost:0,trades:0,hit:points>=5?0:H+1,area:0};
+  });
+  let won=states.some(a=>a.hit===0);
+  for(let t=1;t<=H;t++){
+   const d=dice(rand()),tradeCoin=rand(),i=(first+t-1)%4;
+   for(let b=0;b<4;b++){
+    const a=states[b],f=ps[b].stages[a.j],pay=f.by[d];
+    a.area+=f.total;a.gross+=pay.length;
+    for(let z=0;z<pay.length;z++)a.h[pay[z]]++;
+    if(d===7&&conf.discards)a.lost+=discard(a.h,f);
+   }
+   const a=states[i],stages=ps[i].stages;
+   let tryTrade=tradeCoin<conf.trade;
+   while(a.j<stages.length-1){
+    const f=stages[a.j];
+    if(tryTrade&&swap(i,states,ps))tryTrade=false;
+    if(!buy(a.h,f,stages[a.j+1])){
+     if(conf.protect!==false)protect(a.h,f);
+     break;
+    }
+    a.j++;
+    if(a.hit===H+1&&stages[a.j].points>=5){
+     a.hit=t;if(!won){results[i].first[t]++;won=true}
+    }
+   }
+   for(let b=0;b<4;b++){
+    const a=states[b],r=results[b],h=a.h;
+    r.counts[a.j][t]++;r.gross[t]+=a.gross;r.lost[t]+=a.lost;r.trades[t]+=a.trades;
+    r.hands[t]+=h[0]+h[1]+h[2]+h[3]+h[4];
+   }
+  }
+  for(let b=0;b<4;b++){
+   const a=states[b],r=results[b];r.hits.push(a.hit);r.observed.push(a.gross);r.earned.push(a.area/36);
+   r.completed.push(a.j===ps[b].stages.length-1);
+  }
+ }
+ for(const r of results){
+  r.pips=hist();r.vp=hist();r.reached=hist();r.cards=hist();r.finish=hist();r.city=hist();r.settle=hist();r.port=hist();r.dev=hist();
+  r.third=hist();r.fourth=hist();
+  let city=false,site=false,dev=false;
+  for(let j=0;j<r.counts.length;j++){
+   const stage=r.p.stages[j],last=j?r.p.stages[j-1].action:null;
+   city ||= last==='city';site ||=last==='site';dev ||=last==='dev';
+   for(let t=0;t<=H;t++){
+    const w=r.counts[j][t]/N;
+    r.pips[t]+=stage.total*w;r.vp[t]+=stage.points*w;
+    if(stage.points>=3)r.third[t]+=w;
+    if(stage.points>=4)r.fourth[t]+=w;
+    if(stage.points>=5)r.reached[t]+=w;
+    if(j===r.counts.length-1)r.finish[t]+=w;
+    if(city)r.city[t]+=w;
+    if(site)r.settle[t]+=w;
+    if(dev)r.dev[t]+=w;
+    if(stage.k.some(x=>x<4))r.port[t]+=w;
+   }
+  }
+  for(let t=0;t<=H;t++){
+   r.first[t]=r.first[t]/N+(t?r.first[t-1]:0);
+   r.gross[t]/=N;r.lost[t]/=N;r.trades[t]/=N;r.hands[t]/=N;
+   if(t)r.cards[t]=r.cards[t-1]+r.pips[t-1]/36;
+  }
+ }
+ return {...prep,H,N,results,conf};
+}
+function quantile(cdf,p=.5){return cdf.findIndex(x=>x+1e-12>=p)}
+function summary(out,t=out.H){
+ return out.results.map(r=>({name:r.p.name,initial:r.pips[0],expected:r.cards[t],observed:r.gross[t],pips:r.pips[t],meanPoints:r.vp[t],first:r.first[t],reached:r.reached[t],medianFive:quantile(r.reached),fastFive:quantile(r.reached,.1),slowFive:quantile(r.reached,.9),medianCity:quantile(r.city),medianSite:quantile(r.settle),medianPort:quantile(r.port),medianFinish:quantile(r.finish),trades:r.trades[t],lost:r.lost[t],hand:r.hands[t]}));
+}
+// Weighted averages of position-level metrics, keeping joint ownership of ports and production.
+function quality(r,t,n,c){
+ let q=0,gross=0,bank=0;const p=zero();
+ for(let j=0;j<r.counts.length;j++){
+  const w=r.counts[j][t]/n;if(w===0)continue;
+  const f=r.p.stages[j];q+=w*throughput(f.p,f.k,c);bank+=w*throughput(f.p,[4,4,4,4,4],c);gross+=w*f.total;
+  for(let z=0;z<5;z++)p[z]+=w*f.p[z];
+ }
+ return {q,star:q*sum(c),bank,gross,p};
+}
+// Fixed pre-roll exposure audit. Counts refer to completed plan symbols, excluding automatic roads.
+// This uses what was actually in place before each roll, independent of the forecast policy.
+function audit(conf,log){
+ const {players}=prepare(conf),last=[0,0,0,0];
+ const rows=players.map(p=>({name:p.name,expected:0,got:0,variance:0,by:zero(),actual:zero(),trace:[0]}));
+ let n=0;
+ for(const line of log.split(/\r?\n/)){
+  if(!line.trim())continue;
+  const parts=line.split('|');check(parts.length<=2,'Use at most one | per line.');
+  const progress=parts.length===2?words(parts[0]).map(Number):last.slice();
+  check(progress.length===4,'Give four step counts before |, one per seat.');
+  const rolls=words(parts.at(-1).replace(/[,;]/g,' ')).map(Number);
+  check(rolls.length&&rolls.every(d=>Number.isInteger(d)&&d>=2&&d<=12),'Enter roll totals from 2 through 12.');
+  players.forEach((p,i)=>{
+   const j=integer(progress[i],last[i],p.plan.length,p.name+' completed steps');last[i]=j;
+   let idx=0;
+   for(const a of p.plan.slice(0,j)){idx+=1+(a==='A'?p.raw.roads[0]:a==='B'?p.raw.roads[1]:0)}
+   const f=p.stages[idx],r=rows[i];
+   for(const d of rolls){
+    r.expected+=f.total/36;r.got+=f.by[d].length;r.variance+=f.variance;
+    for(let b=0;b<5;b++)r.by[b]+=f.p[b]/36;
+    for(const res of f.by[d])r.actual[res]++;
+    r.trace.push(r.got-r.expected);
+   }
+  });
+  n+=rolls.length;
+ }
+ check(n>0,'Enter at least one roll.');return {rows,n};
+}
+function paired(a,b){
+ check(a.length===b.length,'Use equal trial counts.');
+ const n=a.length;let s=0,s2=0,better=0,same=0;
+ for(let i=0;i<n;i++){const x=a[i]-b[i];s+=x;s2+=x*x;if(x>1e-8)better++;else if(x>=-1e-8)same++}
+ return {mean:s/n,se:Math.sqrt(Math.max(0,s2-s*s/n)/(n*Math.max(1,n-1))),better:better/n,same:same/n};
+}
+return {RES,names,recipes,sum,zero,pips,tile,geometry,map,board,location,stage,prepare,throughput,canPay,buy,protect,discard,swap,dice,random,run,quantile,summary,quality,audit,paired};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Model;
+
+/* Offline reader for the historical v0 four-player eventHistory file family.
+   This module reads local JSON only. No account data, chat, user handles or network I/O. */
+'use strict';
+const Replay = ((M)=>{
+const {map,RES,pips,zero,sum}=M;
+const pointId=new Map(map.nodes.map(n=>[n.x+','+n.y,n.id]));
+const tileId=new Map(map.hexes.map((t,i)=>[t.q+','+t.r,i]));
+const edgeId=new Map(map.edges.map(([a,b],i)=>[[a,b].join(','),i]));
+const key=(a,b)=>a<b?a+','+b:b+','+a;
+const MAX=8*1024*1024;
+function requireThat(cond,message){if(!cond)throw new Error(message)}
+function numeric(n,min,max,field){requireThat(Number.isInteger(n)&&n>=min&&n<=max,'Invalid '+field+'.');return n}
+function entries(o){return Object.entries(o??{})}
+function ids(o,count,fn,label){
+ const pairs=entries(o);
+ requireThat(pairs.length===count,'Expected '+count+' '+label+' in the opening map.');
+ const t=new Map();
+ for(const [id,v] of pairs){
+  requireThat(/^\d+$/.test(id)&&v&&Number.isInteger(v.x)&&Number.isInteger(v.y),'Malformed '+label+' coordinates.');
+  const idx=fn(v);requireThat(idx!==undefined,'Unrecognized '+label+' coordinates.');
+  t.set(id,idx);
+ }
+ requireThat(new Set(t.values()).size===count,'Ambiguous '+label+' coordinates.');return t;
+}
+function corner({x,y,z}){
+ if(z!==0&&z!==1)return;
+ return pointId.get((2*x+y)+','+(3*y+(z?2:-2)));
+}
+function edge({x,y,z}){
+ if(!Number.isInteger(z)||z<0||z>2)return;
+ const ends=[[[0,-2],[-1,-1]],[[-1,-1],[-1,1]],[[-1,1],[0,2]]][z];
+ if(!ends)return;
+ const [u,v]=ends.map(([a,b])=>pointId.get((2*x+y+a)+','+(3*y+b)));
+ return edgeId.get(key(u,v));
+}
+function geometry(b){
+ requireThat(b,'Missing opening map.');
+ const ts=ids(b.tileHexStates,19,v=>tileId.get([v.x,v.y].join(',')),'tiles');
+ const ns=ids(b.tileCornerStates,54,corner,'intersections');
+ const es=ids(b.tileEdgeStates,72,edge,'edges');
+ const ps=ids(b.portEdgeStates,9,edge,'ports');
+ const tiles=Array(19),ports=Array(9),portIds=new Map();
+ const inventory=[0,0,0,0,0,0],num=Array(13).fill(0);
+ for(const [id,j] of ts){
+  const v=b.tileHexStates[id],r=numeric(v.type,0,5,'resource');inventory[r]++;
+  if(!r){tiles[j]='-';continue}
+  const d=numeric(v.diceNumber,2,12,'number token');requireThat(d!==7,'Seven is not a production token.');num[d]++;
+  tiles[j]=d+RES[r-1];
+ }
+ requireThat(inventory.join()==='1,4,3,4,4,3'&&num.slice(2).join()==='1,2,2,2,2,0,2,2,2,2,1','Unsupported board inventory. Select a standard base game.');
+ const pairs=[];
+ for(const [id,j] of ps){
+  const k=pairs.length;portIds.set(id,k);pairs.push(map.edges[j]);
+  const v=numeric(b.portEdgeStates[id].type,1,6,'port');ports[k]=v===1?'3':RES[v-2];
+ }
+ requireThat(new Set(pairs.flat()).size===18&&ports.slice().sort().join('')==='3333BLOSW','Unexpected port layout.');
+ for(const [a,b] of pairs)requireThat(map.nodes[a-1].hexes.filter(h=>map.nodes[b-1].hexes.includes(h)).length===1,'Port off coast.');
+ const position={tiles:tiles.join(' '),ports:ports.join(' '),portPairs:pairs};
+ return {ts,ns,es,ps,portIds,position,board:M.board(position)};
+}
+function read(raw){
+ if(typeof raw==='string'){
+  requireThat(raw.length<=MAX&&new TextEncoder().encode(raw).length<=MAX,'Choose a JSON file no larger than 8 MiB.');
+  requireThat(!/^https?:/i.test(raw.trim()),'This reader accepts local replay files. A web link has no game events.');
+  try{raw=JSON.parse(raw.replace(/^\uFEFF/,''))}catch{throw new Error('Invalid JSON. Select an intact replay file.')}
+ }
+ const d=raw?.data??raw,h=d?.eventHistory,s=h?.initialState,order=d?.playOrder,gs=d?.gameSettings||{};
+ requireThat(h&&s&&Array.isArray(h.events),'Missing eventHistory, initialState or events. A profile, dice histogram or replay link cannot reconstruct a game.');
+ requireThat(h.version===0||h.version===undefined,'Unsupported eventHistory version. Expected the historical v0 shape.');
+ requireThat(Array.isArray(order)&&order.length===4&&order.every(c=>Number.isSafeInteger(c)&&c>0)&&new Set(order).size===4,'A unique four-seat playOrder is required.');
+ requireThat(h.events.length>0&&h.events.length<=12000,'Use a single replay with 1–12,000 events.');
+ for(const [k,v] of Object.entries({modeSetting:0,extensionSetting:0,scenarioSetting:0,mapSetting:0,victoryPointsToWin:10,cardDiscardLimit:7,maxPlayers:4})){
+  requireThat(gs[k]===undefined||gs[k]===v,'Unsupported '+k+'. Use four-player standard base rules, 10 points and discard limit 7.');
+ }
+ const g=geometry(s.mapState),warnings=new Set(),logs=[],rolls=[],payoutProblems=[],frames=[];
+ requireThat(!entries(s.mapState.tileCornerStates).some(([,v])=>v.owner!=null||v.buildingType)&&!entries(s.mapState.tileEdgeStates).some(([,v])=>v.owner!=null),'This reader needs the full history starting before the placements.');
+ if(h.version===undefined)warnings.add('Version is missing. Inferred the historical v0 layout from this file.');
+ if(gs.friendlyRobber)warnings.add('Friendly robber is recorded. Forward scenarios use ordinary robber rules.');
+ const stock=Array(5).fill(null),shortages=[];
+ const seats=order.map((color,i)=>({color,sites:[],hand:null,dev:null,used:[],played:false,roadLength:0,roadAward:false,armyAward:false,turnTrades:0,bankTrades:0,discards:0}));
+ const roads=Array(72).fill(-1),owns=Array(55).fill(-1),hist=Array(11).fill(0);
+ function id(map,n,field){const v=map.get(String(n));requireThat(v!==undefined,'Unknown '+field+' reference.');return v}
+ function seat(c){const i=order.indexOf(c);requireThat(i!==-1,'Unknown seat color.');return i}
+ let robber=null,seq=-1,rollCount=0,active=0;
+ const name=i=>'Seat '+(i+1);
+ const event=(action,i,text)=>{if(seq>=0)logs.push({seq,roll:rollCount,action,seat:i,text})};
+ const rollStats=order.map(()=>({fair:0,gross:0,blocked:0,short:0,liveFair:0,given:0,variance:0,pipBy:zero(),drawn:zero(),blockedBy:zero(),givenBy:zero()}));
+ function snap(next,final=false){
+  if(seats.some(p=>p.sites.length<2))throw new Error('Opening incomplete. Eight placements are needed before the first roll.');
+  for(const [i,p] of seats.entries()){
+   requireThat(p.sites.filter(v=>v.city).length<=4&&p.sites.filter(v=>!v.city).length<=5&&roads.filter(o=>o===i).length<=15,'Piece counts exceed base-game limits.');
+  }
+  const row=seats.map((p,i)=>{
+   const sites=p.sites.map(a=>({...a})),st=M.stage(sites.map(a=>({...g.board.locations[a.id-1],city:a.city})),true);
+   const v=rollStats[i];
+   return {...p,sites,hand:p.hand?.slice()??null,dev:p.dev?.slice()??null,used:p.used.slice(),pips:st.p,points:st.points,rate:st.total,k:st.k,
+    income:{...v,pipBy:v.pipBy.slice(),drawn:v.drawn.slice(),blockedBy:v.blockedBy.slice(),givenBy:v.givenBy.slice()}};
+  });
+  return {seq,through:rollCount,next,final,robber,roads:roads.slice(),seats:row,position:g.position};
+ }
+ function applyPatch(a){
+  for(const [code,n] of entries(a.bankState?.resourceCards)){
+   if(/^[1-5]$/.test(code)&&Number.isInteger(n)&&n>=0&&n<=19)stock[+code-1]=n;
+  }
+  const b=a.mapState||{};
+  requireThat(!b.tileHexStates,'Changing terrain or number tokens are not supported.');
+  for(const [ref,v] of entries(b.tileCornerStates)){
+   if(!v||v.owner===null||v.buildingType===0)throw new Error('An intersection was removed or reset.');
+   const n=id(g.ns,ref,'intersection'),i=v.owner===undefined?owns[n]:seat(v.owner);
+   if(i<0){if(v.buildingType==null)continue;throw new Error('Missing settlement owner.')}
+   const p=seats[i],old=p.sites.find(a=>a.id===n),kind=v.buildingType??(old?.city?2:1);
+   requireThat(kind===1||kind===2,'Unknown building type.');
+   if(old){
+    if(old.city&&kind!==2)throw new Error('A city cannot be downgraded.');
+    if(kind===2&&!old.city){old.city=true;event('city',i,name(i)+' upgraded node '+n)}
+   }else{
+    requireThat(owns[n]<0&&kind===1&&map.nodes[n-1].near.every(j=>owns[j]<0),'Impossible settlement placement at node '+n+'.');
+    owns[n]=i;p.sites.push({id:n,city:false});event('site',i,name(i)+' settled node '+n);
+   }
+  }
+  for(const [ref,v] of entries(b.tileEdgeStates)){
+   if(!v||v.owner===null)throw new Error('A road was removed.');
+   if(v.owner===undefined)continue;
+   const e=id(g.es,ref,'road'),i=seat(v.owner);
+   requireThat(roads[e]===-1||roads[e]===i,'Conflicting edge owners.');
+   if(roads[e]===-1)event('road',i,name(i)+' road '+map.edges[e].join('–'));
+   roads[e]=i;
+  }
+  for(const [ref,v] of entries(b.portEdgeStates)){
+   if(v?.owner==null)continue;
+   const pi=id(g.portIds,ref,'port'),i=seat(v.owner);
+   requireThat(g.position.portPairs[pi].some(n=>owns[n]===i),'Port owner disagrees with the board.');
+  }
+  if(a.mechanicRobberState?.locationTileIndex!=null){
+   robber=id(g.ts,a.mechanicRobberState.locationTileIndex,'robber tile');
+   event('robber',active,'Robber moved to tile '+(robber+1)+' ('+g.board.labels[robber]+')');
+  }
+  for(const p of seats){
+   const f=a.playerStates?.[p.color],dev=a.mechanicDevelopmentCardsState?.players?.[p.color];
+   if(f?.resourceCards?.cards!==undefined){
+    const cards=f.resourceCards.cards;
+    p.hand=Array.isArray(cards)&&cards.length<=95&&cards.every(v=>Number.isInteger(v)&&v>=1&&v<=5)?cards.map(v=>v-1):null;
+   }
+   if(dev?.developmentCards?.cards!==undefined){
+    const cards=dev.developmentCards.cards;
+    p.dev=Array.isArray(cards)&&cards.length<=25&&cards.every(x=>Number.isInteger(x)&&x>=11&&x<=15)?cards.slice():null;
+   }
+   if(dev&&Object.hasOwn(dev,'hasUsedDevelopmentCardThisTurn'))p.played=!!dev.hasUsedDevelopmentCardThisTurn;
+   if(dev?.developmentCardsUsed!==undefined){
+    requireThat(Array.isArray(dev.developmentCardsUsed)&&dev.developmentCardsUsed.length<=25&&dev.developmentCardsUsed.every(x=>Number.isInteger(x)&&x>=11&&x<=15),'Invalid played cards.');
+    p.used=dev.developmentCardsUsed.slice();
+   }
+   const lr=a.mechanicLongestRoadState?.[p.color],la=a.mechanicLargestArmyState?.[p.color];
+   if(lr?.longestRoad!=null)p.roadLength=numeric(lr.longestRoad,0,15,'road length');
+   if(lr&&Object.hasOwn(lr,'hasLongestRoad'))p.roadAward=!!lr.hasLongestRoad;
+   if(la&&Object.hasOwn(la,'hasLargestArmy'))p.armyAward=!!la.hasLargestArmy;
+   if(f?.bankTradeRatiosState){
+    const k=M.stage(p.sites.map(v=>({...g.board.locations[v.id-1],city:v.city})),true).k;
+    for(const [r,v] of entries(f.bankTradeRatiosState))if(k[Number(r)-1]!==v)warnings.add('A recorded exchange rate disagrees with the mapped ports. Review ports before forecasting.');
+   }
+  }
+  if(a.currentState?.currentTurnPlayerColor!=null)active=seat(a.currentState.currentTurnPlayerColor);
+ }
+ applyPatch({...s,mapState:{}});
+ if(robber===null){robber=g.board.tiles.indexOf(null);warnings.add('Missing initial robber. Assumed the desert.')}
+ for(const [pos,e] of h.events.entries()){
+  seq=pos;const a=e?.stateChange;requireThat(a&&typeof a==='object','Missing stateChange at event '+pos+'.');
+  const logsHere=entries(a.gameLogState).map(([,v])=>v?.text).filter(Boolean);
+  const throws=logsHere.filter(t=>t.type===10);requireThat(throws.length<=1,'Multiple rolls in one event.');
+  if(a.diceState?.diceThrown===true&&!throws.length)throw new Error('Roll event without a type 10 log. Check file completeness.');
+  if(throws.length){
+   const t=throws[0],i=seat(t.playerColor),d=numeric(t.firstDice,1,6,'die')+numeric(t.secondDice,1,6,'die');
+   requireThat(rolls.length<500,'More than 500 rolls. Check the game format.');
+   if(i!==rollCount%4)warnings.add('Roll order differs from cyclic play. Check for skipped or missing turns.');
+   if(!rollCount){
+    requireThat(seats.every(p=>p.sites.length===2&&p.sites.every(v=>!v.city)),'Expected two opening settlements per seat.');
+    requireThat(seats.every((p,j)=>roads.filter(v=>v===j).length===2&&p.sites.every(a=>map.edges.some((ends,e)=>roads[e]===j&&ends.includes(a.id)))),'Missing or disconnected opening roads.');
+    for(const [j,p] of seats.entries()){
+     const given=g.board.locations[p.sites[1].id-1].items.map(t=>t[1]).sort().join();
+     if(p.hand&&p.hand.slice().sort().join()!==given)warnings.add('Opening grant differs for seat '+(j+1)+'. Check the record.');
+    }
+   }
+   active=i;frames.push(snap(i));hist[d-2]++;rollCount++;
+   const bySeat=order.map(()=>zero());
+   for(const t2 of logsHere)if(t2.type===47&&t2.distributionType===1){
+    const j=seat(t2.playerColor);
+    requireThat(Array.isArray(t2.cardsToBroadcast)&&t2.cardsToBroadcast.length<=95,'Malformed production log.');
+    for(const c of t2.cardsToBroadcast)bySeat[j][numeric(c,1,5,'card')-1]++;
+   }
+   const data=seats.map((p,j)=>{
+    const A=rollStats[j],gross=zero(),blocked=zero(),rates=zero(),hits=Array(13).fill(0);let lostRate=0;
+    for(const {id:n,city} of p.sites)for(const h of map.nodes[n-1].hexes){
+     const tile=g.board.tiles[h];if(!tile)continue;
+     const [number,r]=tile,qty=city?2:1;
+     rates[r]+=qty*pips(number);hits[number]+=qty;
+     if(h===robber)lostRate+=qty*pips(number);
+     if(number===d){gross[r]+=qty;if(h===robber)blocked[r]+=qty}
+    }
+    const avg=sum(rates)/36;
+    A.fair+=avg;A.liveFair+=avg-lostRate/36;A.gross+=sum(gross);A.blocked+=sum(blocked);A.given+=sum(bySeat[j]);
+    A.variance+=hits.reduce((v,n,d)=>v+n*n*pips(d)/36,0)-avg*avg;
+    for(let r=0;r<5;r++){
+     A.pipBy[r]+=rates[r]/36;A.drawn[r]+=gross[r];A.blockedBy[r]+=blocked[r];A.givenBy[r]+=bySeat[j][r];
+     
+    }
+    return {gross,blocked,granted:bySeat[j]};
+   });
+   for(let r=0;r<5;r++){
+    const owed=data.map(v=>v.gross[r]-v.blocked[r]),total=sum(owed);
+    const explicit=logsHere.find(t=>t.type===48&&t.cardEnum===r+1);
+    const avail=explicit?.bankCount??stock[r];
+    const short=Number.isInteger(avail)&&avail>=0&&total>avail;
+    const multi=owed.filter(n=>n>0).length>1;
+    for(let j=0;j<4;j++){
+     const due=short?(multi?0:Math.min(owed[j],avail)):owed[j];
+     const lost=owed[j]-due;
+     if(lost){rollStats[j].short+=lost;shortages.push({roll:rollCount,seat:j,resource:RES[r],lost});}
+     if(due!==bySeat[j][r]&&payoutProblems.length<10000)payoutProblems.push({roll:rollCount,seat:j,resource:RES[r],owed:due,logged:bySeat[j][r]});
+    }
+   }
+   rolls.push({d,i,seq,produced:data});event('roll',i,name(i)+' rolled '+d);
+  }
+  applyPatch(a);
+  for(const t of logsHere){
+   const i=order.indexOf(t.playerColor);
+   if(i>=0&&t.type===116){seats[i].bankTrades++;event('bank',i,name(i)+' traded with the bank')}
+   if(i>=0&&t.type===115){seats[i].turnTrades++;const j=order.indexOf(t.acceptingPlayerColor);if(j>=0)seats[j].turnTrades++;event('trade',i,name(i)+' traded with '+(j>=0?name(j):'another seat'))}
+   if(i>=0&&t.type===55){const count=t.cardEnums?.length||0;seats[i].discards+=count;event('discard',i,name(i)+' discarded '+count)}
+   if(i>=0&&t.type===20)event('dev',i,name(i)+' played '+({11:'a knight',13:'Monopoly',14:'Road Building',15:'Year of Plenty'}[t.cardEnum]||'a card'));
+   if(i>=0&&t.type===1)event('buy',i,name(i)+' bought a development card');
+  }
+ }
+ requireThat(rollCount>0,'No recorded dice. Choose a completed game.');
+ const end=h.endGameState,win=order.findIndex(color=>end?.players?.[color]?.winningPlayer===true);
+ if(win===-1)warnings.add('No recorded winner. This may be a partial game.');
+ if(Array.isArray(end?.diceStats)&&end.diceStats.join()!==hist.join())warnings.add('Recorded dice histogram disagrees with the events. Check for a truncated replay.');
+ for(const p of seats){
+  const points=end?.players?.[p.color]?.victoryPoints;
+  if(points&&((points[0]??0)!==p.sites.filter(v=>!v.city).length||(points[1]??0)!==p.sites.filter(v=>v.city).length))warnings.add('End-state building counts disagree with the replay.');
+ }
+ if(payoutProblems.length)warnings.add(payoutProblems.length+' payout differences. Supply shortages, missing logs or an unfamiliar encoding can cause this. The audit keeps modeled payouts separate.');
+ frames.push(snap(null,true));
+ return {format:'colonist-history-v0',synthetic:raw.synthetic===true,position:g.position,order:order.slice(),settings:{diceSetting:Number.isInteger(gs.diceSetting)?gs.diceSetting:null},rolls,frames,marks:logs,win,warnings:[...warnings],payoutProblems,hist,shortages};
+}
+// Emit no free text from the source file, card hands, seat handles or external identifiers.
+function csv(record){
+ const rows=['roll,roller,die_total,seat,building_points_before,resource,pips_before,fair_gross,gross,dice_surprise,blocked,shortage,logged,unexplained'];
+ const losses=new Map(record.shortages.map(s=>[[s.roll,s.seat,s.resource].join(','),s.lost]));
+ for(const [t,roll] of record.rolls.entries())for(const [i,p] of record.frames[t].seats.entries()){
+  const {gross,blocked,granted}=roll.produced[i];
+  for(let r=0;r<5;r++){
+   const loss=losses.get([t+1,i,RES[r]].join(','))||0,mean=p.pips[r]/36;
+   rows.push([t+1,roll.i+1,roll.d,i+1,p.points,M.names[r],p.pips[r],mean,gross[r],gross[r]-mean,blocked[r],loss,granted[r],granted[r]-gross[r]+blocked[r]+loss].join(','));
+  }
+ }
+ return rows.join('\r\n')+'\r\n';
+}
+return {read,corner,edge,geometry,MAX,csv};
+})(typeof module!=='undefined'&&module.exports?require('./model'):Model);
+if(typeof module!=='undefined'&&module.exports)module.exports=Replay;
+
+
+/* Deterministic map analysis. Closed edges and occupied intersections change reachable sites. */
+'use strict';
+const Space=((M)=>{
+const {map}=M,adj=Array.from({length:55},()=>[]);
+map.edges.forEach(([a,b],e)=>{adj[a].push([b,e]);adj[b].push([a,e])});
+function occupied(seats){
+ const a=Array(55).fill(-1);
+ seats.forEach((s,i)=>s.sites.forEach(v=>{
+  if(a[v.id]!==-1)throw new Error('Duplicate occupied node.');
+  a[v.id]=i;
+ }));return a;
+}
+// A trail may revisit a junction, but may never reuse an edge. Rival buildings split it.
+function trail(roads,owners,seat){
+ const starts=new Set(),used=new Uint8Array(72);let longest=0;
+ roads.forEach((v,e)=>{if(v===seat)for(const n of map.edges[e])starts.add(n)});
+ function dfs(n,length){
+  if(length>longest)longest=length;
+  if(length&&owners[n]!==-1&&owners[n]!==seat)return;
+  for(const [to,e] of adj[n])if(!used[e]&&roads[e]===seat){
+   used[e]=1;dfs(to,length+1);used[e]=0;
+  }
+ }
+ for(const s of starts)dfs(s,0);return longest;
+}
+function sites(board,roads,owners,seat,limit=15){
+ const dist=new Int16Array(55).fill(-1),prev=new Int16Array(55),via=new Int16Array(55);
+ const q=[];let left=15;
+ function add(n){if(dist[n]===-1&&(owners[n]===seat||owners[n]===-1)){dist[n]=0;q.push(n)}}
+ for(let i=1;i<=54;i++)if(owners[i]===seat)add(i);
+ for(let e=0;e<72;e++)if(roads[e]===seat){left--;add(map.edges[e][0]);add(map.edges[e][1])}
+ const cap=Math.min(left,limit),out=[];
+ for(let h=0;h<q.length;h++){
+  const n=q[h];
+  if(owners[n]===-1&&adj[n].every(([v])=>owners[v]===-1)){
+   const path=[];for(let u=n;dist[u]>0;u=prev[u])path.push(via[u]);path.reverse();
+   const x=board.locations[n-1],pips=x.items.reduce((s,[d])=>s+M.pips(d),0);
+   out.push({id:n,roads:dist[n],path,port:x.port,pips});
+  }
+  if(dist[n]===cap)continue;
+  for(const [v,e] of adj[n])if(roads[e]===-1&&owners[v]===-1&&dist[v]===-1){
+   dist[v]=dist[n]+1;via[v]=e;prev[v]=n;q.push(v);
+  }
+ }
+ return out.sort((a,b)=>a.roads-b.roads||b.pips-a.pips||a.id-b.id);
+}
+function profile(frame){
+ const owners=occupied(frame.seats),board=M.board(frame.position);
+ const all=frame.seats.map((s,i)=>sites(board,frame.roads,owners,i));
+ return all.map((options,i)=>({
+  longest:trail(frame.roads,owners,i),
+  options:options.map(a=>{
+   const rivals=all.flatMap((list,j)=>j===i?[]:list.filter(b=>b.id===a.id||map.nodes[a.id-1].near.includes(b.id)).map(b=>({seat:j,id:b.id,roads:b.roads})));
+   return {...a,rivals:rivals.sort((a,b)=>a.roads-b.roads)};
+  })
+ }));
+}
+function chance(N,K,n,atLeast){
+ if(![N,K,n,atLeast].every(Number.isInteger)||K<0||K>N||n<0||n>N||atLeast<0)throw new Error('Invalid deck counts.');
+ function C(n,k){if(k<0||k>n)return 0;let v=1;for(let i=1;i<=k;i++)v*=((n-i+1)/i);return v}
+ let x=0;for(let k=atLeast;k<=Math.min(K,n);k++)x+=C(K,k)*C(N-K,n-k);
+ return Math.max(0,Math.min(1,x/C(N,n)));
+}
+function deck(frame){
+ const pool=[14,5,2,2,2];
+ for(const p of frame.seats){
+  if(!p.dev)return null;
+  for(const c of p.dev.concat(p.used))pool[c-11]--;
+ }
+ if(pool.some(n=>n<0))return null;
+ return pool;
+}
+// Input to the narrower fixed-plan model. Plans use only current map geometry.
+// Gold-standard no-hindsight opening uses the grant at the second settlement.
+function forecast(frame,hands='empty'){
+ if(frame.final||frame.next===null)throw new Error('Choose a position before a recorded roll.');
+ if(hands==='recorded'&&frame.seats.some(s=>!s.hand))throw new Error('Resource hands are redacted. Use the empty-hand scenario.');
+ const routes=profile(frame),b=M.board(frame.position),taken=occupied(frame.seats);
+ const players=frame.seats.map((s,i)=>{
+  const candidates=routes[i].options.filter(a=>a.roads<=3&&taken[a.id]===-1&&map.nodes[a.id-1].near.every(j=>taken[j]===-1));
+  const A=candidates[0],B=candidates[1];
+  const upgrades=s.sites.map((v,j)=>({...v,j,p:b.locations[v.id-1].items.reduce((a,[n])=>a+M.pips(n),0)})).filter(v=>!v.city).sort((a,b)=>b.p-a.p);
+  const target=Math.max(0,5-s.points);
+  let plan=upgrades.slice(0,Math.min(target,4-s.sites.filter(v=>v.city).length)).map(v=>v.j+1).join('');
+  if(plan.length<target&&A){plan+='A';taken[A.id]=i}
+  const hand=hands==='recorded'?s.hand.map(r=>M.RES[r]).join('')||'-':frame.through===0?'auto':'-';
+  return {name:'Seat '+(i+1),start:s.sites.map(v=>(v.city?'*':'')+v.id).join(' '),hand,
+   a:A?String(A.id):'',b:B?String(B.id):'',roads:[A?.roads??0,B?.roads??0],plan};
+ });
+ return {...frame.position,players,seed:137,trials:5000,rolls:100,first:frame.next,trade:0,discards:true,protect:true,usePorts:true};
+}
+return {occupied,trail,sites,profile,chance,deck,forecast,adj};
+})(typeof module!=='undefined'&&module.exports?require('./model'):Model);
+if(typeof module!=='undefined'&&module.exports)module.exports=Space;
+
+
+/* Experimental postgame economic projections. Aggregate outcomes only.
+   These are policy-conditional scenario frequencies. They have no empirical calibration. */
+'use strict';
+const Race=((M,S)=>{
+const {map,recipes:R,zero,sum}=M;
+function owner(values,old,minimum){
+ const high=Math.max(...values);
+ if(high<minimum)return -1;
+ if(old>=0&&values[old]===high)return old;
+ return values.filter(v=>v===high).length===1?values.indexOf(high):-1;
+}
+function sample(frame,{trials=250,seed=137,horizon=120,seat=0,preference='auto',trade=0,block=true}={}){
+ if(!frame||frame.final||frame.next==null)throw new Error('Pick a checkpoint before the end of the record.');
+ if(frame.seats.some(p=>!p.hand||!p.dev)||!S.deck(frame))throw new Error('This projection requires complete recorded hands and card counts.');
+ if(!Number.isInteger(trials)||trials<1||trials>30000||!Number.isInteger(horizon)||horizon<1||horizon>500||!Number.isInteger(seat)||seat<0||seat>3||!['auto','city','site','dev','road'].includes(preference))throw new Error('Incorrect projection settings.');
+ const b=M.board(frame.position),deck=S.deck(frame).flatMap((n,j)=>Array(n).fill(j+11));
+ const weights=b.locations.map(v=>v.items.reduce((z,[d])=>z+M.pips(d),0));
+ const winners=[],durations=[],bySeat=frame.seats.map(()=>({wins:0,finish:[],sites:0,cities:0,cards:0,army:0,road:0,swaps:0,earned:0,blocked:0}));
+ for(let it=0;it<trials;it++){
+  const base=(seed+Math.imul(it,0x9E3779B9))|0;
+  const dice=M.random(base),chance=M.random(base^0x9f4e3dad),draw=M.random(base^0xdd3387af),steal=M.random(base^0x19511b9a);
+  const stack=deck.slice();
+  for(let j=stack.length-1;j>0;j--){const k=Math.floor(draw()*(j+1));[stack[k],stack[j]]=[stack[j],stack[k]]}
+  const ps=frame.seats.map((s,i)=>{
+   const h=zero();for(const r of s.hand)h[r]++;
+   return {i,h,sites:s.sites.map(x=>({...x})),dev:s.dev.slice(),knights:s.used.filter(c=>c===11).length,
+    extra:s.dev.filter(x=>x===12).length,points:s.points,force:i===seat?preference:'auto',path:null,built:false,routeVersion:-1,goal:null,version:-1};
+  });
+  const roads=frame.roads.slice(),occ=S.occupied(ps);
+  let robber=frame.robber??-1,version=0,army=frame.seats.findIndex(s=>s.armyAward),long=frame.seats.findIndex(s=>s.roadAward),winner=-1,ended=horizon+1;
+  function refresh(p){p.f=M.stage(p.sites.map(v=>({...b.locations[v.id-1],city:v.city})),true)}
+  ps.forEach(refresh);
+  const vp=p=>p.points+p.extra+2*(army===p.i)+2*(long===p.i);
+  const publicVP=p=>vp(p)-p.extra;
+  function awards(){
+   long=owner(ps.map(p=>S.trail(roads,occ,p.i)),long,5);
+   army=owner(ps.map(p=>p.knights),army,3);
+  }
+  awards();
+  function routes(p){
+   if(p.routeVersion===version)return p.path;
+   const opts=S.sites(b,roads,occ,p.i,4);
+   let best=null,high=-Infinity;
+   for(const a of opts){
+    const idx=M.RES.indexOf(a.port),port=idx>=0?(p.f.k[idx]>2?Math.min(5,p.f.p[idx]*.45):0):a.port==='3'&&p.f.k.includes(4)?2:0;
+    const diversity=b.locations[a.id-1].items.reduce((x,[d,r])=>x+(p.f.p[r]===0?M.pips(d)*.7:0),0);
+    const value=(a.pips+port+diversity+2)/(4+2*a.roads);
+    if(value>high){high=value;best={...a,value}}
+   }
+   p.path=best;p.routeVersion=version;return best;
+  }
+  function next(p){
+   const cities=p.sites.filter(v=>v.city).length;
+   const up=cities===4?null:p.sites.filter(v=>!v.city).sort((a,b)=>weights[b.id-1]-weights[a.id-1])[0];
+   const site=p.sites.length-cities<5?routes(p):null,choices=[];
+   const push=(type,cost,value,details={})=>{
+    const deficits=cost.map((c,r)=>Math.max(c-p.h[r],0));
+    const miss=deficits.reduce((v,n,r)=>v+n/(1+p.f.p[r]*.25),0);
+    const ready=M.canPay(p.h,cost,p.f.k);
+    const score=value-.45*miss+(ready?1.8:0)+(p.force===type?100:0);
+    choices.push({type,cost,score,...details});
+   };
+   if(up)push('city',R.city,weights[up.id]/5+.65,{up});
+   if(site)push('site',site.roads?R.road:R.site,site.value+(site.roads===0?2.1:0),{site});
+   if(stack.length)push('dev',R.dev,(publicVP(p)>=6?2.1:.6)+(army!==p.i&&p.knights===2?1:0));
+   if(p.force==='road'&&routes(p)?.path.length)push('road',R.road,1,{site:routes(p)});
+   return choices.sort((a,b)=>b.score-a.score)[0];
+  }
+  function buildRoad(p,e){
+   if(e===undefined||roads[e]!==-1)return false;
+   roads[e]=p.i;version++;awards();return true;
+  }
+  function rob(p){
+   if(!block)return;
+   let high=-Infinity,target=-1,victim=null;
+   for(let j=0;j<19;j++){
+    if(j===robber||!b.tiles[j])continue;
+    const affected=map.hexes[j].corners.map(v=>occ[v.id]).filter(q=>q>=0);
+    let value=0;let pick=null;
+    for(const q of affected){
+     const enemy=ps[q],worth=M.pips(b.tiles[j][0])*(1+publicVP(enemy)/8);
+     value+=p===enemy?-2*worth:worth;
+     if(p!==enemy&&sum(enemy.h)&&(!pick||publicVP(enemy)>publicVP(pick)))pick=enemy;
+    }
+    value+=pick?2:0;
+    if(value>high){high=value;target=j;victim=pick}
+   }
+   robber=target;const rnd=steal();
+   if(victim){let k=Math.floor(rnd*sum(victim.h));for(let r=0;r<5;r++)if((k-=victim.h[r])<0){victim.h[r]--;p.h[r]++;break}}
+  }
+  function play(p){
+   const j=p.dev.findIndex(c=>c!==12);if(j<0)return;
+   const c=p.dev.splice(j,1)[0];
+   if(c===11){p.knights++;army=owner(ps.map(x=>x.knights),army,3);rob(p)}
+   if(c===13){
+    // Monopoly uses production visible on the map rather than hidden hand contents.
+    const v=zero().map((_,r)=>ps.reduce((s,q)=>s+(q===p?0:q.f.p[r]),0)),r=v.indexOf(Math.max(...v));
+    for(const q of ps)if(q!==p){p.h[r]+=q.h[r];q.h[r]=0}
+   }
+   if(c===14)for(let k=0;k<2;k++)if(!buildRoad(p,routes(p)?.path[0]))break;
+   if(c===15)for(let k=0;k<2;k++){
+    const goal=next(p)?.cost||R.city;
+    const ranks=goal.map((n,r)=>(n-p.h[r])*50-p.f.p[r]);p.h[ranks.indexOf(Math.max(...ranks))]++;
+   }
+  }
+  function swap(p,goal){
+   const reserve=goal.cost;
+   for(let n=1;n<4;n++){
+    const q=ps[(p.i+n)%4],other=next(q)?.cost;if(!other)continue;
+    let a=-1,z=-1;
+    for(let r=0;r<5;r++){
+     if(p.h[r]>reserve[r]&&q.h[r]<other[r])a=r;
+     if(p.h[r]<reserve[r]&&q.h[r]>other[r])z=r;
+    }
+    if(a>=0&&z>=0){p.h[a]--;p.h[z]++;q.h[z]--;q.h[a]++;bySeat[p.i].swaps++;bySeat[q.i].swaps++;return true}
+   }
+   return false;
+  }
+  for(let t=1;t<=horizon;t++){
+   const p=ps[(frame.next+t-1)%4],d=M.dice(dice());
+   let offer=chance()<trade;
+   if(vp(p)>=10){winner=p.i;ended=t-1;break}
+   if(d===7){
+    for(const q of ps)M.discard(q.h,{...q.f,reserve:next(q)?.cost});
+    rob(p);
+   }else{
+    for(const q of ps){
+     for(const r of q.f.by[d]){q.h[r]++;bySeat[q.i].earned++}
+     if(block&&b.tiles[robber]?.[0]===d)for(const v of q.sites)if(map.nodes[v.id-1].hexes.includes(robber)){
+      const n=v.city?2:1;q.h[b.tiles[robber][1]]-=n;bySeat[q.i].blocked+=n;
+     }
+    }
+   }
+   if(t>1||!frame.seats[p.i].played)play(p);
+   for(let step=0;step<24&&vp(p)<10;step++){
+    const goal=next(p);if(!goal)break;
+    if(offer&&swap(p,goal))offer=false;
+    const f={...p.f,cost:goal.cost};
+    if(!M.buy(p.h,f,{})){M.protect(p.h,f);break}
+    if(goal.type==='dev'){
+     const card=stack.pop();p.dev.push(card);if(card===12)p.extra++;bySeat[p.i].cards++;
+    }else if(goal.type==='city'){
+     goal.up.city=true;p.points++;refresh(p);version++;bySeat[p.i].cities++;
+    }else if(goal.site.path.length){
+     buildRoad(p,goal.site.path[0]);
+     if(goal.type==='site')continue;
+    }else{
+     occ[goal.site.id]=p.i;p.sites.push({id:goal.site.id,city:false});p.points++;
+     version++;refresh(p);awards();bySeat[p.i].sites++;
+    }
+    p.force='auto';
+   }
+   if(vp(p)>=10){winner=p.i;ended=t;break}
+  }
+  winners.push(winner);durations.push(ended);
+  if(winner>=0){bySeat[winner].wins++;bySeat[winner].finish.push(ended)}
+  if(army>=0)bySeat[army].army++;if(long>=0)bySeat[long].road++;
+ }
+ return {trials,horizon,seed,preference,seat,winners,durations,
+  unresolved:winners.filter(v=>v<0).length/trials,
+  seats:bySeat.map(v=>({frequency:v.wins/trials,road:v.road/trials,army:v.army/trials,
+    sites:v.sites/trials,cities:v.cities/trials,dev:v.cards/trials,trades:v.swaps/trials,gross:v.earned/trials,blocked:v.blocked/trials}))};
+}
+function compare(frame,opts={}){
+ const baseline=sample(frame,{...opts,preference:'auto'}),alternative=sample(frame,opts);
+ const i=alternative.seat,delta=M.paired(alternative.winners.map(n=>+(n===i)),baseline.winners.map(n=>+(n===i)));
+ return {baseline,alternative,delta};
+}
+return {owner,sample,compare};
+})(typeof module!=='undefined'&&module.exports?require('./model'):Model,typeof module!=='undefined'&&module.exports?require('./space'):Space);
+if(typeof module!=='undefined'&&module.exports)module.exports=Race;
+
+</script>
+<script>
+const example={"tiles":"11O 6S 10S 8L 10L 5O 9L 4W 12L - 11B 3S 8S 5W 9B 4O 3W 2B 6W","ports":"3 S O W 3 B 3 L 3","players":[{"name":"Coral","start":"10 40","hand":"auto","a":"11","b":"39","roads":[1,1],"plan":"12A"},{"name":"Blue","start":"42 13","hand":"auto","a":"5","b":"51","roads":[1,1],"plan":"12A"},{"name":"Jade","start":"29 20","hand":"auto","a":"17","b":"19","roads":[1,1],"plan":"A12"},{"name":"Plum","start":"41 32","hand":"auto","a":"50","b":"31","roads":[1,1],"plan":"1A2"}],"seed":137,"rolls":100,"trials":5000,"discards":true,"trade":0,"first":0,"usePorts":true};
+'use strict';
+const $=id=>document.getElementById(id), m=Model,colors=['#c54d32','#2765bc','#118161','#8e51a6'],resources=['#acd5c1','#edb29e','#cddf9f','#f3d683','#c1ccdc'];
+const clone=x=>JSON.parse(JSON.stringify(x));
+const safe=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+let state=clone(example),out=null,trialAlt=null,historyData=null,metric='reached',current=60,active='forecast',mapData,locSelected=10,busy=false;
+const fmt=(x,n=1)=>Number(x).toFixed(n),percent=(x,d=0)=>fmt(100*x,d)+'%',signed=(x,n=1)=>(x>0?'+':'')+fmt(x,n);
+const seat=i=>`<span class="marker"><i class="mark m${i}" style="--c:${colors[i]}"></i>${safe(state.players[i].name)}</span>`;
+const tagList=()=>state.players.map((_,i)=>seat(i)).join('');
+const getQuant=(series,p=.5)=>{const q=m.quantile(series,p);return q<0?'&gt;100':q};
+function table(head,rows,responsive=false){
+ return `<div class="tbl"><table class="${responsive?'responsive':''}"><thead><tr>${head.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map((v,j)=>`<td data-key="${safe(head[j].replace(/<br\s*\/?>/g,' '))}">${v}</td>`).join('')+'</tr>').join('')}</tbody></table></div>`;
+}
+const meaning={reached:['Chance of reaching five','% of trials'],cards:['Expected gross cards','Cards earned'],pips:['Production after building','Pips'],vp:['Building points','Mean points'],settle:['New settlement built','% of trials'],city:['New city built','% of trials'],port:['Port available','% of trials'],dev:['Development card bought','% of trials'],finish:['Plan complete','% of trials']};
+const isChance=()=>!['cards','pips','vp'].includes(metric);
+function plot(id,series,horizon,label,cursor,probability){
+ const el=$(id),w=Math.floor(el.clientWidth);if(w<80)return;
+ const h=w<420?228:250,L=probability?40:32,R=15,B=32,T=27,W=w-L-R,H=h-B-T;
+ let lo=0,hi=0;
+ for(const arr of series)for(const y of arr){lo=Math.min(lo,y);hi=Math.max(hi,y)}
+ const step=probability?.25:Math.max(1,Math.ceil((hi-lo)/4/(hi-lo>45?5:1))*(hi-lo>45?5:1));
+ const bot=probability?0:Math.floor(lo/step)*step,top=probability?1:Math.max(bot+step,Math.ceil(hi/step)*step);
+ const x=t=>+(L+W*t/horizon).toFixed(2),y=v=>+(T+H*(top-v)/(top-bot)).toFixed(2);
+ let svg=`<svg role="img" aria-label="${safe(label)} over ${horizon} table rolls. Exact values are provided in the tables." width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-size="12" fill="#536963"><text x="0" y="12">${safe(label)}</text>`;
+ for(let v=bot;v<=top+1e-8;v+=step){
+  svg+=`<path stroke="${v===0?'#99ada6':'#dee6df'}" stroke-width="1" d="M${L} ${y(v)}H${w-R}"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end">${probability?percent(v):+v.toFixed(2)}</text>`;
+ }
+ const intervals=Math.min(horizon,w<400?4:5);
+ for(let i=0;i<=intervals;i++){
+  const t=Math.round(i*horizon/intervals);
+  svg+=`<text x="${x(t)}" y="${h-12}" text-anchor="middle">${t}</text>`;
+ }
+ svg+=`<text x="${w-R}" text-anchor="end" y="12">Table rolls</text>`;
+ if(cursor!==null)svg+=`<path stroke="#68857e" stroke-dasharray="4 3" d="M${x(cursor)} ${T}V${h-B}"/>`;
+ series.forEach((s,i)=>{
+  let d='M'+x(0)+' '+y(s[0]);
+  for(let t=1;t<=horizon;t++)d+=(probability?'H'+x(t)+'V':'L'+x(t)+' ')+y(s[t]);
+  svg+=`<path stroke="${colors[i]}" stroke-linejoin="round" fill="none" stroke-width="2.4" d="${d}"/>`;
+ });
+ if(cursor!==null)series.forEach((s,i)=>{svg+=`<circle cx="${x(cursor)}" cy="${y(s[cursor])}" r="4.3" stroke="white" stroke-width="1.5" fill="${colors[i]}"/>`});
+ el.innerHTML=svg+'</svg>';el.dataset.left=L;el.dataset.width=W;
+}
+function chart(){
+ if(!out||active!=='forecast')return;
+ $('chartHead').textContent=meaning[metric][0];
+ const rs=out.results;
+ $('legend').innerHTML=rs.map((r,i)=>{
+  const v=r[metric][current];return `<span>${seat(i)} <b>${isChance()?percent(v):fmt(v)}</b></span>`;
+ }).join('');
+ plot('graph',rs.map(r=>r[metric]),out.H,meaning[metric][1],current,isChance());
+}
+function updateRoll(t){
+ current=Math.max(0,Math.min(100,t));$('roll').value=current;$('rollNumber').textContent=current;
+ $('snapTitle').textContent=current===0?'Starting position':'After '+current+' roll'+(current===1?'':'s');
+ $('phase').options[1].textContent='Forecast at roll '+current;
+ if(!out)return;
+ const s=m.summary(out,current),best=key=>Math.max(...s.map(x=>x[key])),winners=key=>s.filter(x=>x[key]===best(key)).map(x=>x.name).join(' & ');
+ const open=out.players.some(p=>p.stages[0].points>=5);
+ const stat=(x,k,v)=>x[k]===best(k)&&x[k]>0?'<span class="best">'+v+'</span>':v;
+ $('snap').innerHTML=table(['Seat','Pips','Gross<br>cards','At five','First to<br>five'],s.map((x,i)=>[seat(i),stat(x,'pips',fmt(x.pips)),stat(x,'expected',fmt(x.expected)),stat(x,'reached',percent(x.reached,1)),open?'—':stat(x,'first',percent(x.first,1))]));
+ const noOne=Math.max(0,1-s.reduce((a,x)=>a+x.first,0));
+ $('description').textContent=open?'A seat already has five building points. The race column is disabled.':'In '+percent(noOne,1)+' of trials, no one has reached five yet. Pips are the expected rate after this roll. Gross cards count dice payouts before spending or discards and exclude the starting hand.';
+ $('takeaway').textContent=current===0?('The largest opening income belongs to '+winners('initial')+' at '+fmt(best('initial')/36,2)+' cards per roll.'):
+  (best('first')>0?winners('first')+' reaches five first most often. ':'')+winners('expected')+' has the highest expected gross income through roll '+current+', at '+fmt(best('expected'))+' cards.';
+ chart();if(trialAlt)displayComparison();renderSweep();
+}
+function timing(){
+ const rows=out.results.map((r,i)=>{
+  const f=r.p.stages.find(f=>f.points>=5),g=(key,possible)=>possible?getQuant(r[key]):'—';
+  return [seat(i),r.p.plan||'Hold',r.pips[0],g('settle',/[AB]/.test(r.p.plan)),g('city',/[1-9]/.test(r.p.plan)),g('port',r.p.stages.some(f=>f.k.some(v=>v<4))),g('third',r.p.stages.at(-1).points>=3),g('fourth',r.p.stages.at(-1).points>=4),f?`<b>${getQuant(r.reached)}</b> <small>${getQuant(r.reached,.1)} – ${getQuant(r.reached,.9)}</small>`:'—',f?f.total:'—'];
+ });
+ $('timeTable').innerHTML=table(['Seat','Plan','Start pips','Next site','Next city','Port','3 points','4 points','5 points','Pips at five'],rows,true);
+}
+function displayComparison(){
+ const {comparison,i}=trialAlt,a=out.results[i],b=comparison.results[i],t=current;
+ const row=(s,label)=>[label,s.p.plan||'Hold',s.p.stages.at(-1).total,fmt(s.cards[t]),percent(s.reached[t],1),percent(s.first[t],1),getQuant(s.reached),fmt(s.trades[t],2)];
+ const diff=b.cards[t]-a.cards[t],dp=b.reached[t]-a.reached[t],paired=m.paired(b.earned,a.earned);
+ let extra=`In the 100-roll forecast the paired difference is ${signed(paired.mean)} cards (Monte Carlo standard error ${fmt(paired.se,2)}).`;
+ if(a.p.stages[0].points>=5||out.results.some(x=>x.p.stages[0].points>=5))extra='A seat already started at five or more. The first-to-five race is unavailable.';
+ $('compResult').innerHTML=table(['At roll '+t,'Plan','Final pips','Gross cards','At five','First to five','Median to five','Swaps'],[row(a,'Applied'),row(b,'Alternative'+(trialAlt.off?' • no ports':''))],true)+
+  `<p class="insight">${seat(i)} &nbsp; The alternative changes expected gross income by <b>${signed(diff)} cards</b> and the chance of reaching five by <b>${signed(dp*100)} percentage points</b> through roll ${t}.</p><p class="quiet">${extra} The alternative is a separate forecast. Edit the seat’s plan to make it the baseline.</p>`;
+}
+function compare(){
+ const i=+$('who').value,conf=clone(state);conf.players[i].plan=$('alt').value;conf.players[i].disablePorts=$('noPort').checked;
+ trialAlt={comparison:m.run(conf),i,off:conf.players[i].disablePorts};
+ displayComparison();
+}
+function change(fn,onError){
+ if(busy)return;busy=true;$('status').textContent='Calculating…';document.querySelectorAll('button,select,input,textarea').forEach(b=>b.disabled=true);
+ setTimeout(()=>{try{fn()}catch(e){if(onError)onError(e);else warn(e.message)}finally{
+  busy=false;document.querySelectorAll('button,select,input,textarea').forEach(b=>b.disabled=false);statusLine();
+ }},35);
+}
+function warn(msg){$('warning').textContent=msg;$('warning').hidden=!msg}
+function statusLine(){$('status').textContent=out?`${out.N.toLocaleString('en-US')} trials  ·  100 rolls  ·  Seed ${state.seed}`:'Check inputs'}
+function apply(conf,reset=false){
+ const newOut=m.run(conf);
+ out=newOut;state=clone(conf);trialAlt=null;historyData=null;
+ $('compResult').innerHTML='';$('auditHist').hidden=true;$('auditTable').textContent='Enter the rolls from a game to see the running card difference.';$('probes').innerHTML='';
+ warn(out.warnings.join(' '));
+ if(reset){fillControls();fillEditor();$('who').value='0';$('alt').value=out.players[0].plan==='12A'?'A12':out.players[0].plan;$('noPort').checked=false}
+ resetSweep();updateRoll(current);timing();renderQuality();
+ $('logNames').textContent=out.players.map(p=>p.name+' ('+(p.plan||'hold')+')').join('  ·  ');
+ if(active==='edit')drawMap(m.board(state),state.players);
+ statusLine();
+}
+function fillControls(){
+ const options=state.players.map((p,i)=>`<option value="${i}">${safe(p.name)}</option>`).join('');
+ $('first').innerHTML=options;$('who').innerHTML=options;
+ for(const k of ['first','trade','trials'])$(k).value=state[k];
+ for(const k of ['protect','discards','usePorts'])$(k).checked=state[k]!==false;
+}
+function settings(){
+ const cfg=clone(state);
+ for(const k of ['first','trade','trials'])cfg[k]=+$(k).value;
+ for(const k of ['protect','discards','usePorts'])cfg[k]=$(k).checked;
+ change(()=>apply(cfg));
+}
+function go(name){
+ active=name;document.querySelectorAll('.view').forEach(el=>el.hidden=el.id!==name);
+ document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.go===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ $('settings').hidden=!['forecast','mix'].includes(active);
+ $('upstream').hidden=!state.importLabel||!['forecast','edit','mix'].includes(active);
+ $('upstream').textContent=state.importLabel||'';
+ if(name==='review'&&typeof renderReview==='function')renderReview();
+ if(name==='forecast')chart();if(name==='mix')renderQuality();if(name==='audit')auditChart();
+}
+function renderQuality(){
+ if(!out)return;
+ const g=$('goal').value,phase=$('phase').value;
+ const c=g==='custom'?m.names.map((_,i)=>+$('c'+i).value):m.recipes[g];
+ $('custom').hidden=g!=='custom';
+ if(!c.every(x=>Number.isInteger(x)&&x>=0&&x<=99)||!m.sum(c)){$('recipe').textContent='Use whole card counts from 0 to 99 and at least one card.';$('quality').innerHTML='';return}
+ $('recipe').textContent=c.map((x,i)=>x?x+' '+m.names[i].toLowerCase():'').filter(Boolean).join('  +  ')+'  ·  '+m.sum(c)+' cards per purchase';
+ const q=(r,cost)=>{
+  if(phase==='at'){
+   const v=m.quality(r,current,out.N,cost);
+   v.hit=r.counts.reduce((x,k,i)=>x+k[current]*r.p.stages[i].hit/out.N,0);return v;
+  }
+  const f=phase==='initial'?r.p.stages[0]:r.p.stages.at(-1),v=m.throughput(f.p,f.k,cost);
+  return {star:v*m.sum(cost),q:v,bank:m.throughput(f.p,[4,4,4,4,4],cost),p:f.p,gross:f.total,hit:f.hit};
+ };
+ const values=out.results.map(r=>q(r,c)),max=Math.max(1,...values.map(x=>x.gross));
+ $('quality').innerHTML='<div class="rates header"><span>Seat</span><span>Usable / gross</span><span>Pips*</span><span>Buys</span><span>Port gain*</span></div>'+values.map((v,i)=>`<div class="rates">${seat(i)}<div class="track" style="width:${100*v.gross/max}%"><div class="bar" style="--c:${colors[i]};width:${v.gross?100*v.star/v.gross:0}%"></div></div><b>${fmt(v.star)}</b><span>${fmt(v.q,2)}</span><span>${signed((v.q-v.bank)*m.sum(c))}</span></div>`).join('');
+ const f=v=>fmt(v,phase==='at'?1:0);
+ $('mixTable').innerHTML=table(['Seat','Wood','Brick','Sheep','Wheat','Ore','Hit'],values.map((v,i)=>[seat(i),...v.p.map(f),percent(v.hit)]));
+ $('recipeTable').innerHTML=table(['Seat','Road','Road +<br>site','City','Dev'],out.results.map((r,i)=>[seat(i),...['road','expand','city','dev'].map(g=>fmt(q(r,m.recipes[g]).q,2))]));
+}
+function probes(){
+ const cfg={...state,trade:0,trials:Math.min(5000,state.trials)};
+ const results=['road','expand','city','dev'].map(key=>m.run(cfg,key).results);
+ $('probes').innerHTML=table(['Seat','Road','Road + site','City','Dev'],state.players.map((p,i)=>[seat(i),...results.map(rs=>{
+   const dist=rs[i].finish;return `<b>${getQuant(dist)}</b><small>${getQuant(dist,.1)} – ${getQuant(dist,.9)}</small>`;
+ })]),true)+`<p class="quiet">Median table roll with the 10th to 90th percentiles below. ${cfg.trials.toLocaleString('en-US')} trials per recipe. A road can be paid for before the settlement. Sites and hands come from the current input position, regardless of the rate selector above.</p>`;
+}
+function fillEditor(){
+ const b=m.board(state),t=b.labels;
+ $('portCaption').textContent=state.portPairs?'Port pairs in file order · '+b.pairs.map(v=>v.join('–')).join(', '):'Ports in clockwise order, starting at nodes 2 and 6';
+ $('tiles').value=[t.slice(0,3),t.slice(3,7),t.slice(7,12),t.slice(12,16),t.slice(16)].map(x=>x.join(' ')).join('\n');
+ $('ports').value=b.ports.join(' ');$('seed').value=state.seed;
+ $('seats').innerHTML=state.players.map((p,i)=>{
+  const field=(k,name,v,num=false)=>`<label>${name}<input id="p${i}${k}" aria-label="${safe(p.name)} ${name}" value="${safe(v)}" ${num?'type="number" min="0" max="15" step="1"':'spellcheck="false"'}></label>`;
+  return `<div class="seat">${seat(i)}${field('s','Occupied sites',p.start)}${field('h','Hand',p.hand)}${field('a','Site A',p.a)}${field('ar','Roads A',p.roads[0],true)}${field('b','Site B',p.b)}${field('br','Roads B',p.roads[1],true)}${field('pl','Plan',p.plan)}<span class="readout" id="read${i}"></span></div>`;
+ }).join('');
+ for(const id of ['editMsg','previewMsg','importMsg'])$(id).textContent='';
+ drawMap(b,state.players);
+}
+function getEditor(){
+ const cfg=clone(state);cfg.tiles=$('tiles').value;cfg.ports=$('ports').value;cfg.seed=+$('seed').value;
+ cfg.players=cfg.players.map((p,i)=>{
+  const val=k=>$('p'+i+k).value.trim();
+  return {name:p.name,start:val('s'),hand:val('h'),a:val('a'),b:val('b'),roads:[+val('ar'),+val('br')],plan:val('pl')};
+ });
+ return cfg;
+}
+function infoAt(i){
+ locSelected=i;const loc=mapData.locations[i-1];
+ const text=loc.items.map(([n,x])=>n+' '+m.names[x].toLowerCase()).join(' · ')||'Desert only';
+ const port=loc.port==='-'?'no port':loc.port==='3'?'3:1 port':m.names[m.RES.indexOf(loc.port)]+' 2:1 port';
+ $('nodeDetails').textContent=`Node ${i}  ·  ${text}  ·  ${m.sum(loc.items.map(a=>m.pips(a[0])))} pips  ·  ${port}. Adjacent nodes are ${m.map.nodes[i-1].near.join(', ')}.`;
+}
+function drawMap(b,players){
+ mapData=b;
+ const nodes=m.map.nodes,numbers={},future={};
+ players.forEach((p,i)=>{
+  try{
+   const sites=p.start.trim().split(/\s+/).map(s=>({...m.location(s.replace(/^\*/,''),b),city:s.startsWith('*')}));
+   sites.forEach(s=>{if(s.id)numbers[s.id]=[i,s.city]});
+   const f=m.stage(sites,true);
+   const desc=sites.map((s,k)=>`${k+1} ${s.city?'city':'site'} · ${s.items.map(a=>a[0]+m.RES[a[1]]).join('/')}${s.port!=='-'?' @'+s.port:''}`).join('     /     ');
+   $('read'+i).textContent=f.total+' pips   ·   '+desc;
+   for(const a of ['a','b'])if(p.plan.toUpperCase().includes(a.toUpperCase())){
+    const site=m.location(p[a],b);if(site.id)future[site.id]=i;
+   }
+  }catch(e){$('read'+i).textContent=e.message}
+ });
+ const x=v=>300+v.x*49,y=v=>269+v.y*28.29,xy=v=>x(v)+','+y(v);
+ let markup='<svg viewBox="-19 0 638 538" aria-label="Map of intersection IDs with current and planned sites" role="group" text-anchor="middle" font-weight="550" fill="#223630">';
+ m.map.hexes.forEach((h,i)=>{
+  const c=b.tiles[i],label=c?b.labels[i]:'–',fill=c?resources[c[1]]:'#eceae0';
+  markup+=`<polygon points="${h.corners.map(xy).join(' ')}" stroke="#fcfdf9" stroke-width="3" fill="${fill}"/><text x="${x(h)}" y="${y(h)+7}" font-size="21">${label}</text>`;
+ });
+ b.pairs.forEach(([a,c],i)=>{
+  const u=nodes[a-1],v=nodes[c-1],p=b.ports[i];if(p==='-')return;
+  const mx=(x(u)+x(v))/2,my=(y(u)+y(v))/2,vx=x(v)-x(u),vy=y(v)-y(u),side=Math.sign((mx-300)*vy-(my-269)*vx),tx=mx+side*vy*.68,ty=my-side*vx*.68;
+  markup+=`<line x1="${x(u)}" y1="${y(u)}" x2="${x(v)}" y2="${y(v)}" stroke="#50675c" stroke-width="3"/><text x="${tx}" y="${ty+5}" font-size="18">${p==='3'?'3:1':p+' 2:1'}</text>`;
+ });
+ for(const n of nodes){
+  const v=numbers[n.id],candidate=future[n.id],color=v?colors[v[0]]:candidate!==undefined?colors[candidate]:'#9fac9f';
+  markup+=`<g role="button" aria-label="Inspect node ${n.id}" tabindex="0" data-id="${n.id}" transform="translate(${xy(n)})"><circle r="${v?16:15}" stroke="${color}" fill="${v?color:'#fffffc'}" stroke-width="${candidate!==undefined?3:1}"/>${v&&v[1]?'<circle r="13" fill="none" stroke="white" stroke-width="1"/>':''}<text y="6" fill="${v?'white':'#1f3934'}" font-size="19">${n.id}</text><circle r="24" fill="transparent"/></g>`;
+ }
+ $('board').innerHTML=markup+'</svg>';
+ $('key').innerHTML=m.names.map((name,i)=>`<span><i style="background:${resources[i]}"></i>${m.RES[i]} · ${name}</span>`).join('')+'<span>Solid = owned &nbsp; / &nbsp; Ring = planned &nbsp; / &nbsp; White inset = city</span>';
+ infoAt(locSelected);
+}
+function preview(){
+ try{const cfg=getEditor();drawMap(m.board(cfg),cfg.players);$('previewMsg').textContent=''}
+ catch(e){$('previewMsg').textContent=e.message}
+}
+function normalizeInput(raw){
+ if(!raw||!Array.isArray(raw.players)||raw.players.length!==4)throw new Error('Use an exported four-seat configuration.');
+ const conf={players:raw.players.map((p,i)=>({
+  name:('Seat '+(i+1)===p.name?p.name:example.players[i].name),start:String(p.start),hand:String(p.hand??'auto'),a:String(p.a??''),b:String(p.b??''),roads:[+p.roads[0],+p.roads[1]],plan:String(p.plan||'')
+ })),portPairs:raw.portPairs,tiles:String(raw.tiles),ports:String(raw.ports),trade:+raw.trade,discards:raw.discards!==false,protect:raw.protect!==false,usePorts:raw.usePorts!==false,rolls:100,first:+raw.first,seed:+raw.seed,trials:+raw.trials};
+ if(![1000,5000,10000,30000].includes(conf.trials)||![0,.1,.25,.5,1].includes(conf.trade))throw new Error('Use the available trial counts and trade rates in this report.');
+ if(typeof raw.importLabel==='string'&&raw.importLabel.startsWith('Imported checkpoint after '))conf.importLabel=raw.importLabel.slice(0,320);
+ return conf;
+}
+function setPosition(cfg){
+ m.prepare(cfg);apply(cfg,true);go('forecast');window.scrollTo(0,0);
+}
+function auditChart(){
+ if(!historyData||active!=='audit')return;
+ plot('auditGraph',historyData.rows.map(r=>r.trace),historyData.n,'Cards above or below expectation',null,false);
+}
+function audit(){
+ try{
+  if($('rollLog').value.length>24000)throw new Error('Use a shorter roll history.');
+  const log=m.audit(state,$('rollLog').value);historyData=log;
+  $('auditTable').innerHTML=table(['Seat','Rolled','Expected','Gap','Scale σ'],log.rows.map((r,i)=>[seat(i),r.got,fmt(r.expected),'<b>'+signed(r.got-r.expected)+'</b>',fmt(Math.sqrt(r.variance))]))+
+   `<p class="insight">${log.n} rolls checked against the buildings in place before each roll. The scale σ shows typical dice variation in cards, using the square root of the summed pre-roll variances.</p>`;
+  $('auditHist').hidden=false;$('auditLegend').innerHTML=tagList();
+  $('auditRes').innerHTML=table(['Gap',...m.names],log.rows.map((r,i)=>[seat(i),...r.by.map((e,j)=>signed(r.actual[j]-e))]));
+  auditChart();
+ }catch(e){$('auditTable').textContent=e.message;$('auditHist').hidden=true;historyData=null}
+}
+let swept=null;
+function resetSweep(){
+ swept=null;$('orders').innerHTML='';$('sweepBtn').textContent='Test '+state.players[+$('who').value].name+'’s orders';
+}
+function renderSweep(){
+ $('sweepAt').textContent='roll '+current;
+ if(!swept)return;
+ const {scores,i,n}=swept,t=current,rows=scores.slice().sort((a,b)=>b.first[t]-a.first[t]||b.cards[t]-a.cards[t]);
+ const bestCards=Math.max(...rows.map(r=>r.cards[t])),bestFirst=rows[0].first[t];
+ const vals=rows.map(r=>[
+  `<button type="button" class="altplan" data-plan="${r.p.plan}" title="Load into comparison">${r.p.plan}</button>${r.p.plan===out.players[i].plan?' <small>Applied</small>':''}`,
+  getQuant(r.reached),percent(r.reached[t],1),
+  r.first[t]===bestFirst&&bestFirst?`<b class="best">${percent(r.first[t],1)}</b>`:percent(r.first[t],1),
+  r.cards[t]===bestCards?`<b class="best">${fmt(r.cards[t])}</b>`:fmt(r.cards[t]),fmt(r.pips[t])]);
+ $('orders').innerHTML=table(['Order','Median to 5','At five','First to five','Gross cards','Pips'],vals,true)+`<p class="quiet">${seat(i)} &nbsp; ${n.toLocaleString('en-US')} trials per order. Ranked by the chance of being first through roll ${t}. Small differences can be noise. Click a plan to load the paired comparison. Upgrades refer to sites in order of ownership.</p>`;
+}
+function sweep(){
+ const i=+$('who').value,plan=out.players[i].plan;
+ if(plan.length<2||plan.length>4)throw new Error('Use an applied plan of two to four steps to compare its orderings.');
+ function permutations(a){return a.length===0?['']:[...new Set([...a].flatMap((c,j)=>permutations(a.slice(0,j)+a.slice(j+1)).map(s=>c+s)))]}
+ const cfg=clone(state),scores=[];cfg.trials=Math.min(2500,cfg.trials);
+ for(const p of permutations(plan)){
+  cfg.players[i].plan=p;
+  try{m.prepare(cfg)}catch{continue}
+  scores.push(m.run(cfg).results[i]);
+ }
+ if(!scores.length)throw new Error('No valid orders for this plan.');
+ swept={scores,i,n:cfg.trials};renderSweep();
+}
+
+
+function begin(){
+ $('custom').innerHTML=m.names.map((name,i)=>`<label>${name}<input id="c${i}" type="number" min="0" max="99" step="1" value="${m.recipes.expand[i]}"></label>`).join('');
+ apply(state,true);
+ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+ for(const k of ['first','trade','trials','discards','usePorts','protect'])$(k).onchange=settings;
+ $('measure').onchange=()=>{metric=$('measure').value;chart()};
+ $('roll').oninput=e=>updateRoll(+e.target.value);
+ function inspect(e){
+  const box=$('graph'),offset=e.clientX-box.getBoundingClientRect().left;
+  updateRoll(Math.round((offset-Number(box.dataset.left))/Number(box.dataset.width)*100));
+ }
+ $('graph').onpointerdown=inspect;
+ $('graph').onpointermove=e=>{if(e.buttons===1&&e.pointerType!=='touch')inspect(e)};
+ $('phase').onchange=$('goal').onchange=renderQuality;$('custom').oninput=renderQuality;
+ $('probeBtn').onclick=()=>change(probes);
+ $('compareForm').onsubmit=e=>{e.preventDefault();change(compare,err=>{$('compResult').textContent=err.message;trialAlt=null})};
+ $('who').onchange=()=>{resetSweep();$('alt').value=out.players[+$('who').value].plan};
+ $('compareForm').oninput=()=>{trialAlt=null;$('compResult').innerHTML=''};
+ $('sweepBtn').onclick=()=>change(sweep,e=>{$('orders').textContent=e.message;swept=null});
+ $('orders').onclick=e=>{
+  const plan=e.target.dataset.plan;if(!plan)return;
+  $('alt').value=plan;$('noPort').checked=false;
+  change(compare);$('compareBox').scrollIntoView({block:'start'});
+ };
+ $('preview').onclick=preview;$('seats').onchange=preview;
+ $('board').onclick=e=>{const el=e.target.closest('[data-id]');if(el)infoAt(+el.dataset.id)};
+ $('board').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();infoAt(+e.target.dataset.id)}};
+ $('apply').onclick=()=>change(()=>setPosition(getEditor()),e=>$('editMsg').textContent=e.message);
+ $('reset').onclick=()=>change(()=>setPosition(clone(example)));
+ $('export').onclick=()=>{$('json').value=JSON.stringify(state,null,2);$('json').focus();$('json').select()};
+ $('import').onclick=()=>change(()=>setPosition(normalizeInput(JSON.parse($('json').value))),e=>$('importMsg').textContent=e.message);
+ $('auditBtn').onclick=audit;$('demoLog').onclick=()=>{
+  $('rollLog').value='0 0 0 0 | 6 6 10 5 8 11 7 9 2 6 8 6\n'+(out.players.map(p=>p.plan?'1':'0').join(' '))+' | 5 4 9 10 11 6 3 12 4 3';audit();
+ };
+ window.addEventListener('resize',()=>{chart();auditChart()});
+}
+
+$('methods').innerHTML=`
+<h2>How to read this forecast</h2>
+<p>The example is a constructed four-seat position. Start with one question, such as whether to take the port before the first city. Change that one plan, keep everyone else’s plan fixed, and compare the results across several trading assumptions. A lead that survives the changes is stronger evidence than a narrow lead under one policy.</p>
+<h3>01 &nbsp; What one pip buys</h3>
+<p>For a total d from two independent fair dice, the number of ordered outcomes is 6 − |7 − d|. A 7 produces no resources. Record how many cards of each type each player receives on each total. Give a settlement one share and a city two. The result is a payout table with 11 rows and five columns for each seat.</p>
+<p class="eq">Resource pips = sum over totals of (outcomes × cards of that type).<br>Mean gross income per table roll = total pips ÷ 36.</p>
+<p>For a fixed 21-pip position, 60 rolls yield 35 gross cards in expectation. With four seats, four rolls make a round. A 12-pip upgrade built 12 rolls earlier adds four expected cards over that interval if neither position changes again.</p>
+<h3>02 &nbsp; Why the number labels matter</h3>
+<p>Start empty with no trading or theft. A wood 6 and a brick 6 pay a complete road on the first 6. With wood 6 and brick 8 you need both totals. Both positions have ten pips, yet the chance of holding the ingredients by roll eight is 69.8% in the first case and 46.9% in the second.</p>
+<p class="eq">Together by roll n = 1 − (31/36)<sup>n</sup><br>Split by roll n = 1 − 2(31/36)<sup>n</sup> + (26/36)<sup>n</sup></p>
+<p>That is readiness before waiting for a turn. In the split case the expected wait for the first useful number is 36/10, followed by 36/5 for the missing number. Pairing is useful here. Doubling a single resource on one number instead increases streakiness without completing a two-resource recipe.</p>
+<h3>03 &nbsp; What counts as useful production</h3>
+<p>Let p be the five resource rates per 36 rolls, c the recipe, and k the best exchange rate for each resource. Try buying q copies. Keep direct ingredients first. Every positive surplus can be traded. The largest sustainable q satisfies</p>
+<p class="eq">Σ max(qcᵣ − pᵣ, 0) ≤ Σ max(pᵣ − qcᵣ, 0) ÷ kᵣ<br>Production* = q × total cards in the recipe.</p>
+<p>The comparison uses fractional rates and unlimited time to even out unlucky rolls. It estimates long-run capacity at a fixed position. For a finite hand the model instead sums <b>whole</b> trades, rounding each resource’s surplus down after division by its rate. Eight wood and two brick can pay for three roads with the bank or four with a wood port. With a custom recipe, combine several planned purchases before measuring the bottleneck.</p>
+<p>For example, the development-card recipe is one sheep, one wheat and one ore. A city uses two wheat and three ore. A new settlement with one road left costs two wood, two brick, one sheep and one wheat. When “Forecast” is selected, Production* is computed separately for each possible position and then averaged. Averaging the resources first can give a player credit for combinations they never actually own.</p>
+<h3>04 &nbsp; Simulating a sequence</h3>
+<p>The seeded simulation generates up to 100 table rolls per run. All four players share each roll. Alternatives reuse the same dice and trade-opportunity draws. The active seat rotates. Players collect resources together and may spend only on their own turns, immediately buying as many consecutive steps as possible. Each purchase changes future payouts or port access. The active player can use a new port on that same turn. This benchmark fixes the build order in advance.</p>
+<p class="eq">Expected cards through H = (pips before roll 1 + … + pips before roll H) ÷ 36, averaged over runs.</p>
+<p>This averages pre-roll rates across each simulated path. It gives the same expectation as averaging all the cards actually rolled. An opening hand helps pay for builds but is excluded from gross income. Cards used in trades or lost to discards can delay upgrades. They do not reduce the gross card count already earned. Production continues after the final step with no further purchases.</p>
+<ul>
+<li><b>Sevens.</b> If enabled, a player holding more than seven discards half, rounded down. The policy first discards surplus relative to the next purchase or expansion, favoring resources that are easier to replace.</li>
+<li><b>Bank and ports.</b> Pay the current recipe in full when possible. Prefer cheaper conversions and then protect the next purchase. “Trade early” also converts surplus for an ingredient with zero production, or to reduce hands of eight or more, while saving for the current purchase.</li>
+<li><b>Player trades.</b> The percentage is the chance of looking for a trade on the active turn. Allow one 1:1 swap if each side can give a surplus and receive something missing for its next purchase, including the remaining cost of a planned expansion. Scan seats clockwise. Actual trades depend on hands, so this is a sensitivity test. Completed plans stop offering swaps.</li>
+<li><b>Five points.</b> Each settlement counts for one, each city for two. Points from cards and awards are excluded. The first-to-five column uses the first qualifying active seat in each run, including unfinished trials in the denominator. The 10th and 90th percentiles describe dice variability. A Monte Carlo standard error describes only the precision of the estimated mean.</li>
+</ul>
+<h3>05 &nbsp; Checking actual rolls</h3>
+<p>At every roll, calculate cards produced minus the expected payout of the buildings in place just before the roll. Sum those differences by resource. A city bought on roll 30 starts paying its extra share on roll 31. Calculate the variance from the whole payout on each total, since multiple tiles can pay together. The displayed scale is a rough benchmark when builds react to earlier rolls. It is not a formal significance test. This measures the direct surprise from dice along the observed path. To include lost growth from building late, replay the earlier position many times with the same plan and compare its final result with the actual one.</p>
+<p>The manual Audit tab assumes unblocked production. Import a compatible game to measure robber blocks and supply shortages alongside logged receipts. The imported dice ledger excludes theft, grants, trades and discards. For a fair decision comparison use only information known at that moment. Sample unknown hands consistent with the public history, and evaluate both moves on the same samples.</p>
+<h3>06 &nbsp; Scope and extensions</h3>
+<p>The map uses integer corner coordinates. A hex at axial (q,r) has center (2q+r, 3r) in scaled units. Merge equal corners and connect consecutive ones. This creates 19 tiles, 54 nodes and 72 edges. Node numbers here run top to bottom and left to right. The example uses a fixed port orientation with per-site overrides. Imported games preserve the file’s port edges. They have no dependency on another tool’s identifiers.</p>
+<p>Routes in the fixed-order forecast are reserved. You supply remaining road lengths. The model flags overlapping or neighboring numbered destinations but does not choose routes or resolve races. It assumes an unlimited bank, fair independent rolls and no robber placement or theft. It values dev purchases only by their cost. No hidden points, card effects, army or road awards enter the result. Use a replay to explore a separate competitive scenario.</p>
+<p>Import &amp; replay maps the roads in a local historical record and checks which rivals threaten an expansion. Its experimental Race to ten uses recorded hidden hands, adaptive spending, simplified card timing, awards and a newly shuffled remaining deck. The simulation percentages measure how often the policies win in those trials. They have no empirical calibration and cannot grade what you knew during the game.</p>
+<h3>References &amp; related work</h3>
+<ul>
+<li><a href="https://colonist.io/catan-rules/" target="_blank" rel="noopener">Colonist base rules</a> for costs, production, ports and card composition.</li>
+<li><a href="https://blog.colonist.io/designing-balanced-dice/" target="_blank" rel="noopener">Colonist on balanced dice</a> for the distinction between ordinary independent rolls and their optional balancing algorithm.</li>
+<li><a href="https://www.pure.ed.ac.uk/ws/files/19351482/CIG2014_GS.pdf" target="_blank" rel="noopener">Guhe and Lascarides, 2014</a> on time to build, speedup and build plans in JSettlers.</li>
+<li><a href="https://www.columbia.edu/~jsl2239/catan.html" target="_blank" rel="noopener">Justin S. Lee’s Monte Carlo calculator</a> for a one-position purchasing benchmark.</li>
+<li><a href="https://catanatron.readthedocs.io/en/latest/catanatron.gym.envs.html" target="_blank" rel="noopener">Catanatron coordinate reference</a> for an alternative representation of tiles, nodes and edges.</li>
+</ul>`;
+begin();
+
+const reviewExample={"synthetic":true,"data":{"playOrder":[2,5,3,1],"gameSettings":{"modeSetting":0,"extensionSetting":0,"scenarioSetting":0,"mapSetting":0,"victoryPointsToWin":10,"cardDiscardLimit":7,"maxPlayers":4,"diceSetting":0},"eventHistory":{"version":0,"initialState":{"mapState":{"tileHexStates":{"0":{"x":0,"y":-2,"type":5,"diceNumber":11},"1":{"x":1,"y":-2,"type":3,"diceNumber":6},"2":{"x":2,"y":-2,"type":3,"diceNumber":10},"3":{"x":-1,"y":-1,"type":1,"diceNumber":8},"4":{"x":0,"y":-1,"type":1,"diceNumber":10},"5":{"x":1,"y":-1,"type":5,"diceNumber":5},"6":{"x":2,"y":-1,"type":1,"diceNumber":9},"7":{"x":-2,"y":0,"type":4,"diceNumber":4},"8":{"x":-1,"y":0,"type":1,"diceNumber":12},"9":{"x":0,"y":0,"type":0,"diceNumber":0},"10":{"x":1,"y":0,"type":2,"diceNumber":11},"11":{"x":2,"y":0,"type":3,"diceNumber":3},"12":{"x":-2,"y":1,"type":3,"diceNumber":8},"13":{"x":-1,"y":1,"type":4,"diceNumber":5},"14":{"x":0,"y":1,"type":2,"diceNumber":9},"15":{"x":1,"y":1,"type":5,"diceNumber":4},"16":{"x":-2,"y":2,"type":4,"diceNumber":3},"17":{"x":-1,"y":2,"type":2,"diceNumber":2},"18":{"x":0,"y":2,"type":4,"diceNumber":6}},"portEdgeStates":{"0":{"x":2,"y":-3,"z":2,"type":1},"1":{"x":3,"y":-2,"z":1,"type":4},"2":{"x":3,"y":0,"z":1,"type":6},"3":{"x":1,"y":2,"z":0,"type":5},"4":{"x":0,"y":2,"z":2,"type":1},"5":{"x":-2,"y":2,"z":2,"type":3},"6":{"x":-2,"y":1,"z":1,"type":1},"7":{"x":-2,"y":0,"z":0,"type":2},"8":{"x":0,"y":-2,"z":0,"type":1}},"tileCornerStates":{"1":{"x":0,"y":-2,"z":0},"2":{"x":1,"y":-2,"z":0},"3":{"x":2,"y":-2,"z":0},"4":{"x":0,"y":-3,"z":1},"5":{"x":1,"y":-3,"z":1},"6":{"x":2,"y":-3,"z":1},"7":{"x":3,"y":-3,"z":1},"8":{"x":-1,"y":-1,"z":0},"9":{"x":0,"y":-1,"z":0},"10":{"x":1,"y":-1,"z":0},"11":{"x":2,"y":-1,"z":0},"12":{"x":-1,"y":-2,"z":1},"13":{"x":0,"y":-2,"z":1},"14":{"x":1,"y":-2,"z":1},"15":{"x":2,"y":-2,"z":1},"16":{"x":3,"y":-2,"z":1},"17":{"x":-2,"y":0,"z":0},"18":{"x":-1,"y":0,"z":0},"19":{"x":0,"y":0,"z":0},"20":{"x":1,"y":0,"z":0},"21":{"x":2,"y":0,"z":0},"22":{"x":-2,"y":-1,"z":1},"23":{"x":-1,"y":-1,"z":1},"24":{"x":0,"y":-1,"z":1},"25":{"x":1,"y":-1,"z":1},"26":{"x":2,"y":-1,"z":1},"27":{"x":3,"y":-1,"z":1},"28":{"x":-3,"y":1,"z":0},"29":{"x":-2,"y":1,"z":0},"30":{"x":-1,"y":1,"z":0},"31":{"x":0,"y":1,"z":0},"32":{"x":1,"y":1,"z":0},"33":{"x":2,"y":1,"z":0},"34":{"x":-2,"y":0,"z":1},"35":{"x":-1,"y":0,"z":1},"36":{"x":0,"y":0,"z":1},"37":{"x":1,"y":0,"z":1},"38":{"x":2,"y":0,"z":1},"39":{"x":-3,"y":2,"z":0},"40":{"x":-2,"y":2,"z":0},"41":{"x":-1,"y":2,"z":0},"42":{"x":0,"y":2,"z":0},"43":{"x":1,"y":2,"z":0},"44":{"x":-2,"y":1,"z":1},"45":{"x":-1,"y":1,"z":1},"46":{"x":0,"y":1,"z":1},"47":{"x":1,"y":1,"z":1},"48":{"x":-3,"y":3,"z":0},"49":{"x":-2,"y":3,"z":0},"50":{"x":-1,"y":3,"z":0},"51":{"x":0,"y":3,"z":0},"52":{"x":-2,"y":2,"z":1},"53":{"x":-1,"y":2,"z":1},"54":{"x":0,"y":2,"z":1}},"tileEdgeStates":{"0":{"x":1,"y":-3,"z":2},"1":{"x":1,"y":-2,"z":1},"2":{"x":0,"y":-1,"z":0},"3":{"x":0,"y":-2,"z":2},"4":{"x":0,"y":-2,"z":1},"5":{"x":0,"y":-2,"z":0},"6":{"x":2,"y":-3,"z":2},"7":{"x":2,"y":-2,"z":1},"8":{"x":1,"y":-1,"z":0},"9":{"x":1,"y":-2,"z":2},"10":{"x":1,"y":-2,"z":0},"11":{"x":3,"y":-3,"z":2},"12":{"x":3,"y":-2,"z":1},"13":{"x":2,"y":-1,"z":0},"14":{"x":2,"y":-2,"z":2},"15":{"x":2,"y":-2,"z":0},"16":{"x":0,"y":-1,"z":1},"17":{"x":-1,"y":0,"z":0},"18":{"x":-1,"y":-1,"z":2},"19":{"x":-1,"y":-1,"z":1},"20":{"x":-1,"y":-1,"z":0},"21":{"x":1,"y":-1,"z":1},"22":{"x":0,"y":0,"z":0},"23":{"x":0,"y":-1,"z":2},"24":{"x":2,"y":-1,"z":1},"25":{"x":1,"y":0,"z":0},"26":{"x":1,"y":-1,"z":2},"27":{"x":3,"y":-2,"z":2},"28":{"x":3,"y":-1,"z":1},"29":{"x":2,"y":0,"z":0},"30":{"x":2,"y":-1,"z":2},"31":{"x":-1,"y":0,"z":1},"32":{"x":-2,"y":1,"z":0},"33":{"x":-2,"y":0,"z":2},"34":{"x":-2,"y":0,"z":1},"35":{"x":-2,"y":0,"z":0},"36":{"x":0,"y":0,"z":1},"37":{"x":-1,"y":1,"z":0},"38":{"x":-1,"y":0,"z":2},"39":{"x":1,"y":0,"z":1},"40":{"x":0,"y":1,"z":0},"41":{"x":0,"y":0,"z":2},"42":{"x":2,"y":0,"z":1},"43":{"x":1,"y":1,"z":0},"44":{"x":1,"y":0,"z":2},"45":{"x":3,"y":-1,"z":2},"46":{"x":3,"y":0,"z":1},"47":{"x":2,"y":1,"z":0},"48":{"x":2,"y":0,"z":2},"49":{"x":-1,"y":1,"z":1},"50":{"x":-2,"y":2,"z":0},"51":{"x":-2,"y":1,"z":2},"52":{"x":-2,"y":1,"z":1},"53":{"x":0,"y":1,"z":1},"54":{"x":-1,"y":2,"z":0},"55":{"x":-1,"y":1,"z":2},"56":{"x":1,"y":1,"z":1},"57":{"x":0,"y":2,"z":0},"58":{"x":0,"y":1,"z":2},"59":{"x":2,"y":1,"z":1},"60":{"x":1,"y":2,"z":0},"61":{"x":1,"y":1,"z":2},"62":{"x":-1,"y":2,"z":1},"63":{"x":-2,"y":3,"z":0},"64":{"x":-2,"y":2,"z":2},"65":{"x":-2,"y":2,"z":1},"66":{"x":0,"y":2,"z":1},"67":{"x":-1,"y":3,"z":0},"68":{"x":-1,"y":2,"z":2},"69":{"x":1,"y":2,"z":1},"70":{"x":0,"y":3,"z":0},"71":{"x":0,"y":2,"z":2}}},"playerStates":{"1":{"resourceCards":{"cards":[]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[]}},"5":{"resourceCards":{"cards":[]}}},"mechanicDevelopmentCardsState":{"players":{"1":{"developmentCards":{"cards":[]},"developmentCardsUsed":[]},"2":{"developmentCards":{"cards":[]},"developmentCardsUsed":[]},"3":{"developmentCards":{"cards":[]},"developmentCardsUsed":[]},"5":{"developmentCards":{"cards":[]},"developmentCardsUsed":[]}}},"mechanicRobberState":{"locationTileIndex":9}},"events":[{"stateChange":{"mapState":{"tileCornerStates":{"10":{"buildingType":1,"owner":2}}},"playerStates":{"1":{"resourceCards":{"cards":[]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileEdgeStates":{"14":{"type":1,"owner":2}}},"mechanicLongestRoadState":{"2":{"longestRoad":1}},"playerStates":{"1":{"resourceCards":{"cards":[]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileCornerStates":{"42":{"buildingType":1,"owner":5}}},"playerStates":{"1":{"resourceCards":{"cards":[]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileEdgeStates":{"61":{"type":1,"owner":5}}},"mechanicLongestRoadState":{"5":{"longestRoad":1}},"playerStates":{"1":{"resourceCards":{"cards":[]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileCornerStates":{"29":{"buildingType":1,"owner":3}}},"playerStates":{"1":{"resourceCards":{"cards":[]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileEdgeStates":{"31":{"type":1,"owner":3}}},"mechanicLongestRoadState":{"3":{"longestRoad":1}},"playerStates":{"1":{"resourceCards":{"cards":[]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileCornerStates":{"41":{"buildingType":1,"owner":1}}},"playerStates":{"1":{"resourceCards":{"cards":[]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileEdgeStates":{"58":{"type":1,"owner":1}}},"mechanicLongestRoadState":{"1":{"longestRoad":1}},"playerStates":{"1":{"resourceCards":{"cards":[]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileCornerStates":{"32":{"buildingType":1,"owner":1}}},"playerStates":{"1":{"resourceCards":{"cards":[2,3,5]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileEdgeStates":{"43":{"type":1,"owner":1}}},"mechanicLongestRoadState":{"1":{"longestRoad":1}},"playerStates":{"1":{"resourceCards":{"cards":[2,3,5]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileCornerStates":{"20":{"buildingType":1,"owner":3}}},"playerStates":{"1":{"resourceCards":{"cards":[2,3,5]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[1,2,5]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileEdgeStates":{"25":{"type":1,"owner":3}}},"mechanicLongestRoadState":{"3":{"longestRoad":1}},"playerStates":{"1":{"resourceCards":{"cards":[2,3,5]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[1,2,5]}},"5":{"resourceCards":{"cards":[]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileCornerStates":{"13":{"buildingType":1,"owner":5}}},"playerStates":{"1":{"resourceCards":{"cards":[2,3,5]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[1,2,5]}},"5":{"resourceCards":{"cards":[1,1,5]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileEdgeStates":{"2":{"type":1,"owner":5}}},"mechanicLongestRoadState":{"5":{"longestRoad":1}},"playerStates":{"1":{"resourceCards":{"cards":[2,3,5]}},"2":{"resourceCards":{"cards":[]}},"3":{"resourceCards":{"cards":[1,2,5]}},"5":{"resourceCards":{"cards":[1,1,5]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileCornerStates":{"40":{"buildingType":1,"owner":2}}},"playerStates":{"1":{"resourceCards":{"cards":[2,3,5]}},"2":{"resourceCards":{"cards":[3,4,4]}},"3":{"resourceCards":{"cards":[1,2,5]}},"5":{"resourceCards":{"cards":[1,1,5]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileEdgeStates":{"50":{"type":1,"owner":2}}},"mechanicLongestRoadState":{"2":{"longestRoad":1}},"playerStates":{"1":{"resourceCards":{"cards":[2,3,5]}},"2":{"resourceCards":{"cards":[3,4,4]}},"3":{"resourceCards":{"cards":[1,2,5]}},"5":{"resourceCards":{"cards":[1,1,5]}}},"gameLogState":{}}},{"stateChange":{"diceState":{"dice1":2,"dice2":3,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,3,4,5]}},"2":{"resourceCards":{"cards":[3,4,4,4,5]}},"3":{"resourceCards":{"cards":[1,2,5,5]}},"5":{"resourceCards":{"cards":[1,1,5]}}},"gameLogState":{"0":{"text":{"type":10,"playerColor":2,"firstDice":2,"secondDice":3}},"1":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[5,4],"distributionType":1}},"2":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[5],"distributionType":1}},"3":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[4],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":4,"dice2":4,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,3,4,5]}},"2":{"resourceCards":{"cards":[3,3,4,4,4,5]}},"3":{"resourceCards":{"cards":[1,2,3,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,5]}}},"gameLogState":{"4":{"text":{"type":10,"playerColor":5,"firstDice":4,"secondDice":4}},"5":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[3],"distributionType":1}},"6":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[1],"distributionType":1}},"7":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[3],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":3,"dice2":4,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,3,4,5]}},"2":{"resourceCards":{"cards":[3,3,4,4,4,5]}},"3":{"resourceCards":{"cards":[1,2,3,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,5]}}},"gameLogState":{"8":{"text":{"type":10,"playerColor":3,"firstDice":3,"secondDice":4}}}}},{"stateChange":{"mechanicRobberState":{"locationTileIndex":1},"playerStates":{"1":{"resourceCards":{"cards":[2,3,4,5]}},"2":{"resourceCards":{"cards":[3,4,4,4,5]}},"3":{"resourceCards":{"cards":[1,2,3,3,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,5]}}},"gameLogState":{}}},{"stateChange":{"mapState":{"tileEdgeStates":{"18":{"type":1,"owner":3}}},"mechanicLongestRoadState":{"3":{"longestRoad":2}},"playerStates":{"1":{"resourceCards":{"cards":[2,3,4,5]}},"2":{"resourceCards":{"cards":[3,4,4,4,5]}},"3":{"resourceCards":{"cards":[3,3,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,5]}}},"gameLogState":{}}},{"stateChange":{"diceState":{"dice1":4,"dice2":5,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,5]}},"2":{"resourceCards":{"cards":[3,4,4,4,5]}},"3":{"resourceCards":{"cards":[1,3,3,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,2,5]}}},"gameLogState":{"9":{"text":{"type":10,"playerColor":1,"firstDice":4,"secondDice":5}},"10":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[2],"distributionType":1}},"11":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[1],"distributionType":1}},"12":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[2],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":2,"dice2":3,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,4,5]}},"2":{"resourceCards":{"cards":[3,4,4,4,4,5,5]}},"3":{"resourceCards":{"cards":[1,3,3,5,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,2,5]}}},"gameLogState":{"13":{"text":{"type":10,"playerColor":2,"firstDice":2,"secondDice":3}},"14":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[5,4],"distributionType":1}},"15":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[5],"distributionType":1}},"16":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[4],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":3,"dice2":3,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,4,5]}},"2":{"resourceCards":{"cards":[3,4,4,4,4,5,5]}},"3":{"resourceCards":{"cards":[1,3,3,5,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,2,4,5]}}},"gameLogState":{"17":{"text":{"type":10,"playerColor":5,"firstDice":3,"secondDice":3}},"18":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[4],"distributionType":1}}}}},{"stateChange":{"mapState":{"tileEdgeStates":{"1":{"type":1,"owner":5}}},"mechanicLongestRoadState":{"5":{"longestRoad":2}},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,4,5]}},"2":{"resourceCards":{"cards":[3,4,4,4,4,5,5]}},"3":{"resourceCards":{"cards":[1,3,3,5,5,5]}},"5":{"resourceCards":{"cards":[1,1,4,5]}}},"gameLogState":{}}},{"stateChange":{"diceState":{"dice1":2,"dice2":2,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,4,5,5]}},"2":{"resourceCards":{"cards":[3,4,4,4,4,5,5]}},"3":{"resourceCards":{"cards":[1,3,3,4,5,5,5]}},"5":{"resourceCards":{"cards":[1,1,4,5,5]}}},"gameLogState":{"19":{"text":{"type":10,"playerColor":3,"firstDice":2,"secondDice":2}},"20":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[5],"distributionType":1}},"21":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[4],"distributionType":1}},"22":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[5],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":5,"dice2":5,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,4,5,5]}},"2":{"resourceCards":{"cards":[3,3,4,4,4,4,5,5]}},"3":{"resourceCards":{"cards":[1,3,3,4,5,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,4,5,5]}}},"gameLogState":{"23":{"text":{"type":10,"playerColor":1,"firstDice":5,"secondDice":5}},"24":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[3],"distributionType":1}},"25":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[1],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":2,"dice2":3,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,4,4,5,5]}},"2":{"resourceCards":{"cards":[3,3,4,4,4,4,4,5,5,5]}},"3":{"resourceCards":{"cards":[1,3,3,4,5,5,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,4,5,5]}}},"gameLogState":{"26":{"text":{"type":10,"playerColor":2,"firstDice":2,"secondDice":3}},"27":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[5,4],"distributionType":1}},"28":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[5],"distributionType":1}},"29":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[4],"distributionType":1}}}}},{"stateChange":{"mapState":{"tileCornerStates":{"10":{"buildingType":2}}},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,4,4,5,5]}},"2":{"resourceCards":{"cards":[3,3,4,4,4]}},"3":{"resourceCards":{"cards":[1,3,3,4,5,5,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,4,5,5]}}},"gameLogState":{}}},{"stateChange":{"diceState":{"dice1":3,"dice2":3,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,4,4,5,5]}},"2":{"resourceCards":{"cards":[3,3,4,4,4]}},"3":{"resourceCards":{"cards":[1,3,3,4,5,5,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,4,4,5,5]}}},"gameLogState":{"30":{"text":{"type":10,"playerColor":5,"firstDice":3,"secondDice":3}},"31":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[4],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":4,"dice2":4,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,4,4,5,5]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,4]}},"3":{"resourceCards":{"cards":[1,3,3,3,4,5,5,5,5]}},"5":{"resourceCards":{"cards":[1,1,1,1,4,4,5,5]}}},"gameLogState":{"32":{"text":{"type":10,"playerColor":3,"firstDice":4,"secondDice":4}},"33":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[3],"distributionType":1}},"34":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[1],"distributionType":1}},"35":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[3],"distributionType":1}}}}},{"stateChange":{"mapState":{"tileCornerStates":{"17":{"buildingType":1,"owner":3}}},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,4,4,5,5]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,4]}},"3":{"resourceCards":{"cards":[3,3]}},"5":{"resourceCards":{"cards":[1,1,1,1,4,4,5,5]}}},"gameLogState":{}}},{"stateChange":{"diceState":{"dice1":2,"dice2":2,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4,4,4,5,5,5]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,4]}},"3":{"resourceCards":{"cards":[3,3,4,4]}},"5":{"resourceCards":{"cards":[1,1,1,1,4,4,5,5,5]}}},"gameLogState":{"36":{"text":{"type":10,"playerColor":1,"firstDice":2,"secondDice":2}},"37":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[5],"distributionType":1}},"38":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[4,4],"distributionType":1}},"39":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[5],"distributionType":1}}}}},{"stateChange":{"mapState":{"tileCornerStates":{"41":{"buildingType":2}}},"playerStates":{"1":{"resourceCards":{"cards":[2,2,3,4]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,4]}},"3":{"resourceCards":{"cards":[3,3,4,4]}},"5":{"resourceCards":{"cards":[1,1,1,1,4,4,5,5,5]}}},"gameLogState":{}}},{"stateChange":{"diceState":{"dice1":5,"dice2":6,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,2,3,4]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,4]}},"3":{"resourceCards":{"cards":[2,3,3,4,4]}},"5":{"resourceCards":{"cards":[1,1,1,1,4,4,5,5,5,5]}}},"gameLogState":{"40":{"text":{"type":10,"playerColor":2,"firstDice":5,"secondDice":6}},"41":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[5],"distributionType":1}},"42":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[2],"distributionType":1}},"43":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[2],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":2,"dice2":3,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,2,3,4,4,4]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,4,4,5,5]}},"3":{"resourceCards":{"cards":[2,3,3,4,4,5]}},"5":{"resourceCards":{"cards":[1,1,1,1,4,4,5,5,5,5]}}},"gameLogState":{"44":{"text":{"type":10,"playerColor":5,"firstDice":2,"secondDice":3}},"45":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[5,5,4],"distributionType":1}},"46":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[5],"distributionType":1}},"47":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[4,4],"distributionType":1}}}}},{"stateChange":{"mapState":{"tileCornerStates":{"42":{"buildingType":2}}},"playerStates":{"1":{"resourceCards":{"cards":[2,2,2,3,4,4,4]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,4,4,5,5]}},"3":{"resourceCards":{"cards":[2,3,3,4,4,5]}},"5":{"resourceCards":{"cards":[1,1,1,1,5]}}},"gameLogState":{}}},{"stateChange":{"diceState":{"dice1":3,"dice2":3,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,2,3,4,4,4]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,4,4,5,5]}},"3":{"resourceCards":{"cards":[2,3,3,4,4,5]}},"5":{"resourceCards":{"cards":[1,1,1,1,4,4,5]}}},"gameLogState":{"48":{"text":{"type":10,"playerColor":3,"firstDice":3,"secondDice":3}},"49":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[4,4],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":4,"dice2":5,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,2,2,2,2,3,4,4,4]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,4,4,5,5]}},"3":{"resourceCards":{"cards":[1,2,3,3,4,4,5]}},"5":{"resourceCards":{"cards":[1,1,1,1,2,2,4,4,5]}}},"gameLogState":{"50":{"text":{"type":10,"playerColor":1,"firstDice":4,"secondDice":5}},"51":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[2,2],"distributionType":1}},"52":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[1],"distributionType":1}},"53":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[2,2],"distributionType":1}}}}},{"stateChange":{"mapState":{"tileEdgeStates":{"66":{"type":1,"owner":1}}},"mechanicLongestRoadState":{"1":{"longestRoad":2}},"playerStates":{"1":{"resourceCards":{"cards":[3,4,4,4]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,4,4,5,5]}},"3":{"resourceCards":{"cards":[1,2,3,3,4,4,5]}},"5":{"resourceCards":{"cards":[1,1,1,1,2,2,4,4,5]}}},"gameLogState":{}}},{"stateChange":{"diceState":{"dice1":4,"dice2":4,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[3,4,4,4]}},"2":{"resourceCards":{"cards":[3,3,3,3,4,4,4,4,5,5]}},"3":{"resourceCards":{"cards":[1,1,2,3,3,3,4,4,5]}},"5":{"resourceCards":{"cards":[1,1,1,1,1,2,2,4,4,5]}}},"gameLogState":{"54":{"text":{"type":10,"playerColor":2,"firstDice":4,"secondDice":4}},"55":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[3],"distributionType":1}},"56":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[1],"distributionType":1}},"57":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[3,1],"distributionType":1}}}}},{"stateChange":{"mapState":{"tileEdgeStates":{"13":{"type":1,"owner":2}}},"mechanicLongestRoadState":{"2":{"longestRoad":2}},"playerStates":{"1":{"resourceCards":{"cards":[3,4,4,4]}},"2":{"resourceCards":{"cards":[5,5]}},"3":{"resourceCards":{"cards":[1,1,2,3,3,3,4,4,5]}},"5":{"resourceCards":{"cards":[1,1,1,1,1,2,2,4,4,5]}}},"gameLogState":{}}},{"stateChange":{"diceState":{"dice1":1,"dice2":2,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[3,3,4,4,4]}},"2":{"resourceCards":{"cards":[4,5,5]}},"3":{"resourceCards":{"cards":[1,1,2,3,3,3,4,4,5]}},"5":{"resourceCards":{"cards":[1,1,1,1,1,2,2,4,4,5]}}},"gameLogState":{"58":{"text":{"type":10,"playerColor":5,"firstDice":1,"secondDice":2}},"59":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[4],"distributionType":1}},"60":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[3],"distributionType":1}}}}},{"stateChange":{"mapState":{"tileCornerStates":{"5":{"buildingType":1,"owner":5}}},"playerStates":{"1":{"resourceCards":{"cards":[3,3,4,4,4]}},"2":{"resourceCards":{"cards":[4,5,5]}},"3":{"resourceCards":{"cards":[1,1,2,3,3,3,4,4,5]}},"5":{"resourceCards":{"cards":[2,4,5]}}},"gameLogState":{}}},{"stateChange":{"diceState":{"dice1":2,"dice2":2,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[3,3,4,4,4,5]}},"2":{"resourceCards":{"cards":[4,5,5]}},"3":{"resourceCards":{"cards":[1,1,2,3,3,3,4,4,4,4,5]}},"5":{"resourceCards":{"cards":[2,4,5,5,5]}}},"gameLogState":{"61":{"text":{"type":10,"playerColor":3,"firstDice":2,"secondDice":2}},"62":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[5,5],"distributionType":1}},"63":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[4,4],"distributionType":1}},"64":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[5],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":5,"dice2":5,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[3,3,4,4,4,5]}},"2":{"resourceCards":{"cards":[3,3,4,5,5]}},"3":{"resourceCards":{"cards":[1,1,2,3,3,3,4,4,4,4,5]}},"5":{"resourceCards":{"cards":[1,2,4,5,5,5]}}},"gameLogState":{"65":{"text":{"type":10,"playerColor":1,"firstDice":5,"secondDice":5}},"66":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[3,3],"distributionType":1}},"67":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[1],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":2,"dice2":3,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[3,3,4,4,4,4,4,5]}},"2":{"resourceCards":{"cards":[3,3,4,4,5,5,5,5]}},"3":{"resourceCards":{"cards":[1,1,2,3,3,3,4,4,4,4,5,5]}},"5":{"resourceCards":{"cards":[1,2,4,5,5,5]}}},"gameLogState":{"68":{"text":{"type":10,"playerColor":2,"firstDice":2,"secondDice":3}},"69":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[5,5,4],"distributionType":1}},"70":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[5],"distributionType":1}},"71":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[4,4],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":4,"dice2":4,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[3,3,4,4,4,4,4,5]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,5,5,5,5]}},"3":{"resourceCards":{"cards":[1,1,1,2,3,3,3,3,4,4,4,4,5,5]}},"5":{"resourceCards":{"cards":[1,1,2,4,5,5,5]}}},"gameLogState":{"72":{"text":{"type":10,"playerColor":5,"firstDice":4,"secondDice":4}},"73":{"text":{"type":47,"playerColor":2,"cardsToBroadcast":[3],"distributionType":1}},"74":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[1],"distributionType":1}},"75":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[3,1],"distributionType":1}}}}},{"stateChange":{"diceState":{"dice1":5,"dice2":6,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,3,3,4,4,4,4,4,5]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,5,5,5,5]}},"3":{"resourceCards":{"cards":[1,1,1,2,2,3,3,3,3,4,4,4,4,5,5]}},"5":{"resourceCards":{"cards":[1,1,2,4,5,5,5,5,5]}}},"gameLogState":{"76":{"text":{"type":10,"playerColor":3,"firstDice":5,"secondDice":6}},"77":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[5,5],"distributionType":1}},"78":{"text":{"type":47,"playerColor":3,"cardsToBroadcast":[2],"distributionType":1}},"79":{"text":{"type":47,"playerColor":1,"cardsToBroadcast":[2],"distributionType":1}}}}},{"stateChange":{"mapState":{"tileCornerStates":{"29":{"buildingType":2}}},"playerStates":{"1":{"resourceCards":{"cards":[2,3,3,4,4,4,4,4,5]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,5,5,5,5]}},"3":{"resourceCards":{"cards":[1,2,2,3,3,3,3,4,4]}},"5":{"resourceCards":{"cards":[1,1,2,4,5,5,5,5,5]}}},"gameLogState":{}}},{"stateChange":{"diceState":{"dice1":3,"dice2":3,"diceThrown":true},"playerStates":{"1":{"resourceCards":{"cards":[2,3,3,4,4,4,4,4,5]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,5,5,5,5]}},"3":{"resourceCards":{"cards":[1,2,2,3,3,3,3,4,4]}},"5":{"resourceCards":{"cards":[1,1,2,4,4,4,5,5,5,5,5]}}},"gameLogState":{"80":{"text":{"type":10,"playerColor":1,"firstDice":3,"secondDice":3}},"81":{"text":{"type":47,"playerColor":5,"cardsToBroadcast":[4,4],"distributionType":1}}}}},{"stateChange":{"mapState":{"tileCornerStates":{"50":{"buildingType":1,"owner":1}}},"playerStates":{"1":{"resourceCards":{"cards":[3,5]}},"2":{"resourceCards":{"cards":[3,3,3,4,4,5,5,5,5]}},"3":{"resourceCards":{"cards":[1,2,2,3,3,3,3,4,4]}},"5":{"resourceCards":{"cards":[1,1,2,4,4,4,5,5,5,5,5]}}},"gameLogState":{}}}]}}};
+let replay=null,step=0,requestNo=0;
+const reviewName=i=>'Seat '+(i+1);
+const badge=i=>`<span class="marker"><i class="mark m${i}" style="--c:${colors[i]}"></i>${reviewName(i)}</span>`;
+const seatOpts=[0,1,2,3].map(i=>`<option value="${i}">Seat ${i+1}</option>`).join('');
+$('seatChoice').innerHTML=seatOpts;
+function replayMap(f){
+ const b=m.board(f.position),locs=new Map();
+ f.seats.forEach((s,i)=>s.sites.forEach(v=>locs.set(v.id,{i,city:v.city})));
+ const x=n=>300+n.x*49,y=n=>269+n.y*28.29,nodes=m.map.nodes;
+ let svg='<svg role="img" aria-label="Board, owned roads, ports, buildings and robber at the selected position" viewBox="-20 -6 640 550" font-size="18" font-weight="600" text-anchor="middle" fill="#213734">';
+ m.map.hexes.forEach((h,i)=>{
+  svg+=`<polygon stroke="#fffffb" stroke-width="3" points="${h.corners.map(v=>x(v)+','+y(v)).join(' ')}" fill="${b.tiles[i]?resources[b.tiles[i][1]]:'#eee9da'}"/><text x="${x(h)}" y="${y(h)+6}" font-size="22">${b.labels[i]}</text>`;
+  if(f.robber===i)svg+=`<circle cx="${x(h)}" cy="${y(h)+24}" r="8" fill="#121d1d" stroke="white" stroke-width="2"/>`;
+ });
+ b.pairs.forEach(([a,c],i)=>{
+  const u=nodes[a-1],v=nodes[c-1],p=b.ports[i],mx=(x(u)+x(v))/2,my=(y(u)+y(v))/2,vx=x(v)-x(u),vy=y(v)-y(u),side=Math.sign((mx-300)*vy-(my-269)*vx);
+  svg+=`<path stroke="#6b8278" stroke-width="5" d="M${x(u)} ${y(u)}L${x(v)} ${y(v)}"/><text x="${mx+side*vy*.68}" y="${my-side*vx*.68+5}">${p==='3'?'3:1':p+' 2:1'}</text>`;
+ });
+ f.roads.forEach((i,j)=>{
+  if(i<0)return;const [a,b]=m.map.edges[j].map(n=>nodes[n-1]);
+  svg+=`<path d="M${x(a)} ${y(a)}L${x(b)} ${y(b)}" stroke="${colors[i]}" stroke-width="8" fill="none"/>`;
+ });
+ for(const n of nodes){
+  const v=locs.get(n.id);
+  svg+=`<g transform="translate(${x(n)},${y(n)})"><circle r="${v?18:15}" stroke="${v?colors[v.i]:'#9fac9f'}" fill="${v?colors[v.i]:'#fffffc'}"/>${v?.city?'<circle r="15" fill="none" stroke="white" stroke-width="2"/>':''}<text y="6" fill="${v?'white':'#16332d'}" font-size="19">${n.id}</text></g>`;
+ }
+ $('reviewMap').innerHTML=svg+'</svg>';
+}
+function graphLuck(){
+ if(!replay||active!=='review')return;
+ plot('luckGraph',[0,1,2,3].map(i=>replay.frames.map(f=>{const a=f.seats[i].income;return a.gross-a.fair})),replay.rolls.length,'Cards above or below expectation',step,false);
+}
+function ledger(){
+ if(!replay)return;
+ const r=+$('resource').value,f=replay.frames[step];
+ const rows=f.seats.map(({income:a},i)=>{
+  let gross=a.gross,expected=a.fair,block=a.blocked,supply=a.short,paid=a.given;
+  if(r>=0){
+   gross=a.drawn[r];expected=a.pipBy[r];block=a.blockedBy[r];paid=a.givenBy[r];
+   supply=replay.shortages.filter(v=>v.roll<=step&&v.seat===i&&v.resource===m.RES[r]).reduce((n,v)=>n+v.lost,0);
+  }
+  return [badge(i),fmt(expected),gross,signed(gross-expected),block,supply,paid,signed(paid-(gross-block-supply),0)];
+ });
+ $('ledger').innerHTML=table(['Seat','Expected','Gross','Luck','Blocked','Shortage','Logged','Unexplained'],rows,true);
+}
+function renderReview(){
+ if(!replay||active!=='review')return;
+ const f=replay.frames[step],last=replay.rolls[step-1],i=+$('seatChoice').value;
+ $('reviewAt').value=step;$('reviewLabel').textContent='Roll '+step;
+ $('replayHead').textContent=step===0?'Opening placements':(f.final?'End of record':'After roll '+step);
+ $('seatTurn').textContent=f.final?'LAST POSITION':'NEXT  ·  SEAT '+(f.next+1);
+ $('lastRoll').textContent=(last?'Seat '+(last.i+1)+' rolled '+last.d+'. ':'')+(f.final?'The record ends here. Step back to compare plans.':'This checkpoint is immediately before roll '+(step+1)+'. It includes any pre-roll actions already taken.');
+ $('seatLegend').innerHTML=f.seats.map((s,i)=>`<span>${badge(i)} · color ${s.color}</span>`).join('');
+ $('reviewTotals').innerHTML=table(['Seat','Pips','Building<br>points','Road','Knights','Luck'],f.seats.map((s,i)=>[badge(i),s.rate,s.points,s.roadLength+(s.roadAward?' ★':''),s.used.filter(c=>c===11).length+(s.armyAward?' ★':''),signed(s.income.gross-s.income.fair)]))+
+  '<p class="quiet">★ indicates a recorded award. Points in this table count buildings only. A road length counts connected edges in the longest trail.</p>';
+ replayMap(f);graphLuck();ledger();
+ const profiles=Space.profile(f),routes=profiles[i].options.filter(a=>a.roads<=3);
+ $('routes').innerHTML=routes.length?table(['Site','Roads left','New pips','Port','Closest rival','Their roads left'],routes.slice(0,8).map(a=>{
+  const r=a.rivals[0];return [a.id,a.roads,a.pips,a.port==='-'?'—':a.port==='3'?'3:1':a.port+' 2:1',r?badge(r.seat)+' at '+r.id:'—',r?r.roads:'—']
+ }),true):'<p>No open site found within three roads.</p>';
+ const s=f.seats[i],n=s.used.filter(x=>x===11).length,pool=Space.deck(f),nKnights=Math.max(0,Math.max(3,1+Math.max(...f.seats.filter((_,k)=>k!==i).map(x=>x.used.filter(c=>c===11).length)))-n);
+ $('deckView').textContent=reviewName(i)+' · '+s.turnTrades+' player trades, '+s.bankTrades+' bank transactions and '+s.discards+' cards lost to discards. '+(s.armyAward?'Currently holds largest army.':'Needs '+nKnights+' additional knight plays to take the army if the other counts stay fixed.')+' '+(pool&&m.sum(pool)?'Hindsight only · '+pool[0]+' knights among '+m.sum(pool)+' undrawn cards. Chance of at least one in the next '+Math.min(3,m.sum(pool))+' table draws is '+percent(Space.chance(m.sum(pool),pool[0],Math.min(3,m.sum(pool)),1),1)+'.':'No available deck estimate.');
+ $('branchPanel').hidden=f.final;$('racePanel').hidden=f.final;
+ $('raceOutput').innerHTML='';$('sendMessage').textContent='';
+ $('historyLines').innerHTML=replay.marks.filter(a=>f.final||a.seq<f.seq).slice(-35).reverse().map(v=>`<p><button data-history="${Math.min(replay.rolls.length,v.roll)}">Roll ${v.roll}</button>${safe(v.text)}</p>`).join('')||'<p>Opening map loaded.</p>';
+}
+function moveTo(n){if(!replay)return;step=Math.max(0,Math.min(n,replay.rolls.length));renderReview()}
+function clearReview(){
+ requestNo++;replay=null;step=0;
+ $('loaded').hidden=true;$('clearReplay').hidden=true;$('replayFile').value='';$('pasteReplay').value='';$('replayMessage').textContent='';
+ for(const id of ['matchMeta','replayHead','lastRoll','reviewMap','reviewTotals','luckGraph','routes','deckView','ledger','raceOutput','historyLines','jump','seatLegend'])$(id).replaceChildren();
+ if(state.importLabel){apply(clone(example),true);$('json').value='';$('upstream').hidden=true}
+}
+function loadRecord(data,synthetic=false){
+ try{
+  const result=Replay.read(data);
+  replay=result;
+  $('replayMessage').textContent=result.warnings.join(' ');$('loaded').hidden=false;$('clearReplay').hidden=false;
+  $('historyKind').textContent=synthetic||result.synthetic?'ILLUSTRATIVE · '+result.rolls.length+' ROLLS':'COLONIST · HISTORICAL V0';
+  $('matchMeta').textContent=`${result.rolls.length} dice rolls · ${result.order.map(c=>'#'+c).join(' → ')} in turn order · ${result.win<0?'no winner in record':reviewName(result.win)+' won'} · ${result.payoutProblems.length} unexplained payout differences. The chart and result show the whole record. The calculations below the slider use the selected prefix.`;
+  $('seatChoice').value='0';$('resource').value='-1';$('handMode').value='empty';
+  $('reviewAt').max=result.rolls.length;
+  $('jump').innerHTML='<option value="0">Opening</option>'+result.marks.filter(v=>v.roll&&['site','city','buy'].includes(v.action)).map(v=>`<option value="${v.roll}">${v.roll} · ${safe(v.text)}</option>`).join('');
+  moveTo(0);$('pasteReplay').value='';
+ }catch(e){$('replayMessage').textContent='Could not load this file. '+e.message+(replay?' The previous record is still open.':'')}
+}
+function showRace(){
+ const f=replay.frames[step],i=+$('seatChoice').value;
+ const {baseline:a,alternative:b,delta}=Race.compare(f,{seat:i,trials:+$('runs').value,preference:$('priority').value,trade:+$('oppty').value,block:$('movingRobber').checked});
+ $('raceOutput').innerHTML=table(['Seat','Baseline first','Changed first','Change (pp)','Holds road','Holds army','Dev buys'],a.seats.map((v,i)=>{
+  const w=b.seats[i];return [badge(i),percent(v.frequency,1),percent(w.frequency,1),signed(100*(w.frequency-v.frequency)),percent(w.road),percent(w.army),fmt(w.dev)]
+ }),true)+`<p class="insight">${reviewName(i)} · Change in finishing first by 120 rolls: ${signed(delta.mean*100)} percentage points. Approximate sampling margin ±${fmt(delta.se*196)} points (two standard errors). Unresolved runs: ${percent(a.unresolved,1)} baseline and ${percent(b.unresolved,1)} after the change.</p><p class="quiet">Road, army and mean dev purchases refer to the changed scenario at its stopping point. This compares a priority, not a guaranteed move. An unavailable priority falls back to the same purchasing policy. The margin excludes policy and model uncertainty.</p>`;
+}
+$('replayFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;const seq=++requestNo;
+ try{if(file.size>Replay.MAX)throw new Error('Choose a file up to 8 MiB.');const input=await file.text();if(seq===requestNo)loadRecord(input)}
+ catch(e){$('replayMessage').textContent=e.message}
+ $('replayFile').value='';
+};
+$('loadReplay').onclick=()=>{requestNo++;loadRecord($('pasteReplay').value)};
+$('sampleReplay').onclick=()=>{requestNo++;loadRecord(reviewExample,true)};
+$('clearReplay').onclick=clearReview;
+$('auditCSV').onclick=()=>{
+ if(!replay)return;
+ const url=URL.createObjectURL(new Blob([Replay.csv(replay)],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='dice-audit.csv';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+$('reviewAt').oninput=e=>moveTo(+e.target.value);
+$('seatChoice').onchange=renderReview;$('resource').onchange=ledger;
+$('prevStep').onclick=()=>moveTo(step-1);$('nextStep').onclick=()=>moveTo(step+1);
+$('toOpen').onclick=()=>moveTo(0);$('toEnd').onclick=()=>moveTo(replay.rolls.length);
+$('jump').onchange=e=>{moveTo(+e.target.value);e.target.selectedIndex=0};
+$('historyLines').onclick=e=>{if(e.target.dataset.history!=null)moveTo(+e.target.dataset.history)};
+$('sendForecast').onclick=()=>change(()=>{
+ const cfg=Space.forecast(replay.frames[step],$('handMode').value);
+ cfg.importLabel=`Imported checkpoint after ${step} rolls · ${$('handMode').value==='recorded'?'recorded hands (hindsight)':step===0?'starting grants':'empty-hand assumption'}. Plans are generated from the current sites. The fixed-plan forecast ignores robber movement and site competition.`;
+ setPosition(cfg)
+},e=>$('sendMessage').textContent=e.message);
+$('project').onclick=()=>change(showRace,e=>$('raceOutput').textContent=e.message);
+for(const k of ['priority','runs','oppty','movingRobber'])$(k).onchange=()=>{$('raceOutput').innerHTML=''};
+window.addEventListener('resize',graphLuck);
+
+
+</script>
+</body>
+</html>

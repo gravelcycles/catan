@@ -1,0 +1,61 @@
+{
+  "tiles": "11O 6S 10S 8L 10L 5O 9L 4W 12L - 11B 3S 8S 5W 9B 4O 3W 2B 6W",
+  "ports": "3 S O W 3 B 3 L 3",
+  "players": [
+    {
+      "name": "Coral",
+      "start": "10 40",
+      "hand": "auto",
+      "a": "11",
+      "b": "39",
+      "roads": [
+        1,
+        1
+      ],
+      "plan": "12A"
+    },
+    {
+      "name": "Blue",
+      "start": "42 13",
+      "hand": "auto",
+      "a": "5",
+      "b": "51",
+      "roads": [
+        1,
+        1
+      ],
+      "plan": "12A"
+    },
+    {
+      "name": "Jade",
+      "start": "29 20",
+      "hand": "auto",
+      "a": "17",
+      "b": "19",
+      "roads": [
+        1,
+        1
+      ],
+      "plan": "A12"
+    },
+    {
+      "name": "Plum",
+      "start": "41 32",
+      "hand": "auto",
+      "a": "50",
+      "b": "31",
+      "roads": [
+        1,
+        1
+      ],
+      "plan": "1A2"
+    }
+  ],
+  "seed": 137,
+  "rolls": 100,
+  "trials": 5000,
+  "discards": true,
+  "trade": 0,
+  "first": 0,
+  "usePorts": true
+}
