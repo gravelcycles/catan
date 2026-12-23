@@ -1,0 +1,13 @@
+{
+ "machine": "Apple M5",
+ "node": "v26.3.0",
+ "workers": 8,
+ "archiveMiB": 2.02,
+ "openMs": 62,
+ "ledgerMs": 11,
+ "seekP95Ms": 0.054,
+ "trials1000x2BranchesMs": 9117,
+ "trials10000x2BranchesMs": 26496,
+ "firstProgressMs": 44,
+ "cancelToIdleMs": 54
+}
