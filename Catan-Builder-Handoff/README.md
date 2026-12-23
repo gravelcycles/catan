@@ -1,5 +1,7 @@
 # Catan Replay Lab · builder handoff
 
+> **The finished product is [Catan-Analyzer.html](Catan-Analyzer.html).** Start with the [guide](docs/GUIDE.md), then the [A1 to C2 checklist](docs/CHECKLIST.md) and the [forecast evaluation](docs/EVALUATION.md). The rest of this file describes the original reference in `src/`, which is unchanged.
+
 The full product specification is [Catan-Builder-Spec.md](Catan-Builder-Spec.md). This package contains a runnable reference, source, a synthetic replay and tests. The reference is intentionally versioned separately from the target specification. There is no dependency on another conversation, project or previous prototype.
 
 ## Give the builder this prompt

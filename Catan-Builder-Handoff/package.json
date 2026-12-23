@@ -4,12 +4,20 @@
   "private": true,
   "description": "Offline postgame production, timing and replay analysis reference",
   "type": "commonjs",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "build": "node src/build.js",
-    "test": "node --test src/model.test.js tests/review.test.js",
+    "build": "node src/build.js && node analyzer/tools/build.js",
+    "test": "node --test src/model.test.js tests/review.test.js analyzer/tests/*.test.js",
     "example": "node src/run.js",
     "experiment": "node src/experiment.js 30000",
-    "fixture": "node tests/make-demo.js"
+    "fixture": "node tests/make-demo.js",
+    "test:reference": "node --test src/model.test.js tests/review.test.js",
+    "test:browser": "node analyzer/tests/browser.js",
+    "test:webkit": "sh analyzer/tests/webkit/run.sh",
+    "analyze": "node analyzer/cli.js",
+    "bench": "node analyzer/tools/bench.js",
+    "evaluate": "node analyzer/tools/evaluate.js"
   }
 }
